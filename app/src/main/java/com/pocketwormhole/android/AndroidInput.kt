@@ -238,6 +238,7 @@ class AndroidInput : Input {
     // ------------------------------------------------------------------ //
 
     fun onTouchEvent(event: MotionEvent) {
+        // Registering a touch event
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val idx = event.actionIndex

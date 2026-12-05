@@ -259,6 +259,20 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
         }
     }
 
+    override fun mousePressed(button: Int, x: Int, y: Int) {
+        if (button != Input.MOUSE_LEFT_BUTTON) return
+        settingsPanel?.mousePressed(x, y)
+    }
+
+    override fun mouseDragged(oldx: Int, oldy: Int, newx: Int, newy: Int) {
+        settingsPanel?.mouseDragged(newx)
+    }
+
+    override fun mouseReleased(button: Int, x: Int, y: Int) {
+        if (button != Input.MOUSE_LEFT_BUTTON) return
+        settingsPanel?.mouseReleased()
+    }
+
     override fun keyPressed(key: Int, c: Char) {
         if (key != Input.KEY_ESCAPE) return
         settingsPanel?.let {
