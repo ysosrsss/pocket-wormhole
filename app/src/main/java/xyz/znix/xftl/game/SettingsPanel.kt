@@ -21,8 +21,10 @@ class SettingsPanel(
     private enum class Tab(val label: String) {
         SOUND("SOUND"), GAMEPLAY("GAMEPLAY"), SAVES("SAVES"), APP("APP")
     }
-    private class Hit(val x: Int, val y: Int, val w: Int, val h: Int, val action: (Int) -> Unit)
+    private class Hit(val x: Int, val y: Int, val w: Int, val h: Int, val draggable: Boolean = false, val action: (Int) -> Unit)
     private val hits = ArrayList<Hit>()
+
+    private var draggingSlider: String? = null
     private var tab = Tab.SOUND
     private var details: Pair<String, String>? = null
     private var firstLine = 0
@@ -144,7 +146,7 @@ class SettingsPanel(
         val handleX = x + 5 + ((width - 25) * value).roundToInt()
         g.fillRect(handleX, top + 5, 15, 26)
         textFont.drawString(x + width + 20f, y.f, "${(value * 100).roundToInt()}%", Constants.SECTOR_CUTOUT_TEXT)
-        hits += Hit(x, top, width, 40) { px -> set(((px - x - 12.5f) / (width - 25)).coerceIn(0f, 1f)) }
+        hits += Hit(x, top, width, 40, true) { px -> set(((px - x - 12.5f) / (width - 25)).coerceIn(0f, 1f)) }
     }
 
     private fun toggle(g: Graphics, mouseX: Int, mouseY: Int, y: Int, on: Boolean, action: () -> Unit) {
@@ -229,6 +231,17 @@ class SettingsPanel(
             status = "Error: ${e.message}"
         }
     }
+
+    // Volume slider functionality
+    private var dragging: ((Int) -> Unit)? = null
+
+    fun mousePressed(x: Int, y: Int) {
+        val hit = hits.firstOrNull { x in it.x until it.x + it.w && y in it.y until it.y + it.h } ?: return
+        if (hit.draggable) { dragging = hit.action; hit.action(x) }
+    }
+    fun mouseDragged(x: Int) { dragging?.invoke(x) }
+    fun mouseReleased() { dragging = null }
+
 
     fun escapePressed() {
         hits.clear()
