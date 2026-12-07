@@ -77,8 +77,8 @@ class Animations {
         val imgWidth = elem.requireAttributeValueInt("w")
         val imgHeight = elem.requireAttributeValueInt("h")
 
-        val frameWidth = elem.getAttributeValue("fw").toInt()
-        val frameHeight = elem.getAttributeValue("fh").toInt()
+        val frameWidth = elem.getAttributeValue("fw").atoi()
+        val frameHeight = elem.getAttributeValue("fh").atoi()
 
         return SpriteSheetSpec(path, frameWidth, frameHeight, imgWidth, imgHeight)
     }
@@ -98,9 +98,9 @@ class Animations {
 
         val desc = xml.getChild("desc")
 
-        val length = desc.getAttributeValue("length").toInt()
-        val x = desc.getAttributeValue("x").toInt()
-        val y = sheet.verticalCount - desc.getAttributeValue("y").toInt() - 1
+        val length = desc.getAttributeValue("length").atoi()
+        val x = desc.getAttributeValue("x").atoi()
+        val y = sheet.verticalCount - desc.getAttributeValue("y").atoi() - 1
 
         // The chargeion_charge animation claims to be four frames long,
         // but it's really only three frames long if you look at the image,
@@ -125,12 +125,12 @@ class Animations {
         xml.addContent(Element("time").apply { text = "-1" })
         val anim = buildAnimation(xml, "<unnamed-weapon-anim>") ?: return null
 
-        val chargedFrame = xml.getChild("chargedFrame").textTrim.toInt()
-        val fireFrame = xml.getChild("fireFrame").textTrim.toInt()
+        val chargedFrame = xml.getChild("chargedFrame").textTrim.atoi()
+        val fireFrame = xml.getChild("fireFrame").textTrim.atoi()
 
         val mountPoint = Utils.parsePosElem(xml.getChild("mountPoint"))
         val firePoint = Utils.parsePosElem(xml.getChild("firePoint"))
-        val chargeOffset = xml.getChild("firePoint").getAttributeValue("charge")?.toInt() ?: 0
+        val chargeOffset = xml.getChild("firePoint").getAttributeValue("charge")?.atoi() ?: 0
 
         val chargeImage = xml.getChild("chargeImage")?.textTrim?.let { "img/$it" }
 

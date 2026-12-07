@@ -105,7 +105,7 @@ class BlueprintManager {
                 continue
             }
 
-            val bp = when (elem.name) {
+            val bp = try { when (elem.name) {
                 "blueprintList" -> buildList(elem)
                 "weaponBlueprint" -> buildWeaponBlueprint(elem)
                 "droneBlueprint" -> buildDroneBlueprint(elem)
@@ -119,6 +119,11 @@ class BlueprintManager {
 
                 // Ignore unknown blueprints
                 else -> null
+            } } catch (e: Exception) {
+                // FTL loads what it can of a blueprint it doesn't fully
+                // understand; skip it rather than refusing to start (mods).
+                println("Warning: skipping blueprint '${elem.getAttributeValue("name")}' (${elem.name}): $e")
+                null
             } ?: continue
 
             val bpName = elem.requireAttributeValue("name")
@@ -297,7 +302,7 @@ open class Blueprint(elem: Element) : IBlueprint {
  * This is for fuel/drones/missiles, and serves to make their descriptions available.
  */
 class ItemBlueprint(elem: Element) : Blueprint(elem) {
-    override val cost: Int = elem.getChildTextTrim("cost")!!.toInt()
+    override val cost: Int = elem.getChildTextTrim("cost")!!.atoi()
 }
 
 /**

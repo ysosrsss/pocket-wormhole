@@ -1,5 +1,6 @@
 package xyz.znix.xftl.sector
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.GameText
 import xyz.znix.xftl.mapChildrenText
@@ -22,7 +23,7 @@ class SectorType(private val eventManager: EventManager, elem: Element) {
     /**
      * The (zero-indexed) earliest sector this is allowed to occur at.
      */
-    val minSector: Int = elem.getAttributeValue("minSector")?.toInt() ?: -1
+    val minSector: Int = elem.getAttributeValue("minSector")?.atoi() ?: -1
 
     val unique: Boolean = elem.getAttributeValue("unique")!!.toBoolean()
 

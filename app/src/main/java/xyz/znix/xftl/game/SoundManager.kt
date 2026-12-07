@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import com.jcraft.jorbis.VorbisFile
 import org.jdom2.Element
 import org.lwjgl.openal.AL10
@@ -687,7 +688,7 @@ class SoundSpec(elem: Element) {
     val name: String = elem.name
     val path: String = elem.textTrim
 
-    val volume: Int = elem.getAttributeValue("volume")!!.toInt()
+    val volume: Int = elem.getAttributeValue("volume")!!.atoi()
     val loop: Boolean = elem.getAttributeValue("loop")?.toBoolean() ?: false
 
     /**
@@ -699,7 +700,7 @@ class SoundSpec(elem: Element) {
      *
      * So with fire set with a maxCount of 5, one fire would only play at 20% volume.
      */
-    val maxCount: Int = elem.getAttributeValue("count")?.toInt() ?: 1
+    val maxCount: Int = elem.getAttributeValue("count")?.atoi() ?: 1
 }
 
 class MusicSpec(elem: Element) {

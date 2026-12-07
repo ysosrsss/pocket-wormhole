@@ -4,8 +4,8 @@ import org.jdom2.Element
 import kotlin.random.Random
 
 class RandomWithChance(elem: Element) {
-    val min: Int = elem.getAttributeValue("min").toInt()
-    val max: Int = elem.getAttributeValue("max").toInt()
+    val min: Int = elem.getAttributeValue("min").atoi()
+    val max: Int = elem.getAttributeValue("max").atoi()
 
     /**
      * The chance that a zero will be rolled instead of a number between min and max.

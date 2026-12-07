@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.ai.FriendlyCrewAI
@@ -37,14 +38,14 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
      */
     val unlockText: GameText? = elem.getGameTextChild("unlock")
 
-    val weaponSlots: Int? = elem.getChildTextTrim("weaponSlots")?.toInt()
-    val droneSlots: Int? = elem.getChildTextTrim("droneSlots")?.toInt()
+    val weaponSlots: Int? = elem.getChildTextTrim("weaponSlots")?.atoi()
+    val droneSlots: Int? = elem.getChildTextTrim("droneSlots")?.atoi()
 
     val isAutoScout = elem.getChild("crewCount")?.getAttributeValue("amount")?.trim() == "0"
 
-    val maxHealth = elem.getChild("health").getAttributeValue("amount").toInt()
+    val maxHealth = elem.getChild("health").getAttributeValue("amount").atoi()
 
-    val startingReactorPower: Int = elem.getChild("maxPower").getAttributeValue("amount").toInt()
+    val startingReactorPower: Int = elem.getChild("maxPower").getAttributeValue("amount").atoi()
 
     val boardingStrategy: FriendlyCrewAI.BoardingStrategy =
         when (val name = elem.getChildTextTrim("boardingAI")) {
@@ -149,7 +150,7 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
                 pos,
                 node.getAttributeValue("rotate")!!.toBoolean(),
                 node.getAttributeValue("mirror")!!.toBoolean(),
-                node.getAttributeValue("gib").toInt(),
+                node.getAttributeValue("gib").atoi(),
                 dir
             )
         }
@@ -157,12 +158,12 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
         // Parse the systems
         systems = ArrayList()
         for ((index, systemElem) in elem.getChild("systemList").children.withIndex()) {
-            val room = rooms[systemElem.getAttributeValue("room").toInt()]
+            val room = rooms[systemElem.getAttributeValue("room").atoi()]
 
             val slotElem: Element? = systemElem.getChild("slot")
             val slotDirection: Direction? = slotElem?.getChildTextTrim("direction")
                 ?.let { Direction.valueOf(it.toUpperCase(Locale.UK)) }
-            val slotNumber: Int? = slotElem?.getChildTextTrim("number")?.toInt()
+            val slotNumber: Int? = slotElem?.getChildTextTrim("number")?.atoi()
 
             systems += ParsedSystem(room, slotNumber, slotDirection, index, systemElem, isPlayerShip)
         }
@@ -176,7 +177,7 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
         } else {
             initialWeapons = emptyList()
         }
-        initialMissiles = weaponsElem?.getAttributeValue("missiles")?.toInt() ?: 0
+        initialMissiles = weaponsElem?.getAttributeValue("missiles")?.atoi() ?: 0
 
         // Load all the drone blueprints
         val dronesElem: Element? = elem.getChild("droneList")
@@ -185,7 +186,7 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
         } else {
             initialDrones = emptyList()
         }
-        initialDroneParts = dronesElem?.getAttributeValue("drones")?.toInt() ?: 0
+        initialDroneParts = dronesElem?.getAttributeValue("drones")?.atoi() ?: 0
 
         // Load any augments
         initialAugments = elem.getChildren("aug").map { it.getAttributeValue("name") }
@@ -194,7 +195,7 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
         // Load the initial crew
         initialCrew = elem.getChildren("crewCount").map {
             val amount = it.requireAttributeValueInt("amount")
-            val max = it.getAttributeValue("max")?.toInt()
+            val max = it.getAttributeValue("max")?.atoi()
             val race = it.getAttributeValue("class") ?: "human"
             InitialCrewSpec(amount, race, max)
         }
@@ -303,13 +304,13 @@ class ShipBlueprint(private val elem: Element, df: Datafile) : Blueprint(elem) {
         // The system name comes from the name of the element declaring it
         override val systemName: String = elem.name
 
-        override val startingPower = elem.getAttributeValue("power").toInt()
+        override val startingPower = elem.getAttributeValue("power").atoi()
 
         // Note that if not specified, the system is included by default. This
         // is commonly found with enemy ships.
         override val availableByDefault = elem.getAttributeValue("start")?.toBoolean() != false
 
-        override val aiMaxPower: Int? = elem.getAttributeValue("max")?.toInt()
+        override val aiMaxPower: Int? = elem.getAttributeValue("max")?.atoi()
 
         override val interiorImage: String?
 

@@ -30,7 +30,15 @@ object LootDropGenerator {
         return (base * multiplier).toInt()
     }
 
-    fun generateRewards(game: InGameState, rand: Random, tier: RewardTier, type: RewardType, sector: Int): ResourceSet {
+    /**
+     * [eventGivesItem]: the event already gives a weapon, drone or augment.
+     * Vanilla then skips the autoReward's item, and the scrap that comes
+     * with it (EventGenerator's autoReward, 005dff60 in FTL 1.6.14).
+     */
+    fun generateRewards(
+        game: InGameState, rand: Random, tier: RewardTier, type: RewardType, sector: Int,
+        eventGivesItem: Boolean = false
+    ): ResourceSet {
         val resources = ResourceSet()
         var remainingType = type
 
@@ -58,6 +66,9 @@ object LootDropGenerator {
         RewardType.ONLY_RESOURCE_MAPPINGS[remainingType]?.let { resource ->
             resources += generateResource(rand, resource, tier, sector)
         }
+
+        if (eventGivesItem)
+            return resources
 
         if (remainingType == RewardType.ITEM) {
             remainingType = RewardType.ITEMS.random(rand)

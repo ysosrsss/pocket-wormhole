@@ -1298,8 +1298,13 @@ abstract class AbstractCrew(
                 anims["${codename}_walk_${dirAsString(direction)}"].startLooping(game)
             }
 
-            Action.MANNING -> anims["${codename}_type_${dirAsString(room.system!!.configuration.computerDirection!!)}"]
-                .startLooping(game)
+            Action.MANNING -> {
+                // A crewmember who died at a console is saved still manning
+                // it; in the clonebay queue they're loaded into a room that
+                // may not have one, so skip the animation there.
+                val direction = room.system?.configuration?.computerDirection ?: return
+                anims["${codename}_type_${dirAsString(direction)}"].startLooping(game)
+            }
 
             Action.REPAIRING, Action.REPAIRING_BREACH -> anims["${codename}_repair"].startLooping(game)
 

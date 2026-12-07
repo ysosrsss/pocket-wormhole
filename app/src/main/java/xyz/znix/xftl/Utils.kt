@@ -46,7 +46,7 @@ fun Element.requireAttributeValue(name: String): String {
 }
 
 fun Element.requireAttributeValueInt(name: String): Int {
-    return requireAttributeValue(name).toIntOrNull() ?: error("Could not parse attribute $name as int on ${this.name}")
+    return requireAttributeValue(name).atoi()
 }
 
 fun Element.mapChildrenText(childName: String): List<String> {
@@ -151,8 +151,8 @@ object Utils {
      * Given an element with the attributes 'x' and 'y', return a ConstPoint matching them.
      */
     fun parsePosElem(elem: Element): ConstPoint {
-        val x = elem.getAttributeValue("x").toInt()
-        val y = elem.getAttributeValue("y").toInt()
+        val x = elem.getAttributeValue("x").atoi()
+        val y = elem.getAttributeValue("y").atoi()
         return ConstPoint(x, y)
     }
 
@@ -160,4 +160,24 @@ object Utils {
         BLOCKING,
         MASKING,
     }
+}
+
+/**
+ * Parse an integer from XML the way FTL does (C's atoi): leading whitespace
+ * and sign, then as many digits as there are. "12.5" is 12, "" is 0.
+ * Mods often have decimals in integer fields, which FTL silently truncates.
+ */
+fun String?.atoi(): Int {
+    if (this == null) return 0
+    val s = trim()
+    var i = 0
+    var neg = false
+    if (i < s.length && (s[i] == '+' || s[i] == '-')) { neg = s[i] == '-'; i++ }
+    var v = 0L
+    while (i < s.length && s[i] in '0'..'9') {
+        v = (v * 10 + (s[i] - '0')).coerceAtMost(Int.MAX_VALUE.toLong() + 1)
+        i++
+    }
+    if (neg) v = -v
+    return v.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
 }

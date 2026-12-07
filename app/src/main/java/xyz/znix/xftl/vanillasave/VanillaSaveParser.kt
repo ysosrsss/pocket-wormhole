@@ -78,6 +78,12 @@ class VanillaSaveData {
     var pulsar: Boolean = false
     var pds: Boolean = false
     var asteroids: Boolean = false
+    /** Which ships the PDS fires at, when [pds]. */
+    var pdsShips: Int = 0
+    /** The asteroid field's own state (5 ints), when [asteroids]. */
+    var asteroidField: IntArray? = null
+    /** Solar flare fade, havoc (flare / pulse) and PDS timers. */
+    var hazardTimers: IntArray = IntArray(3)
     var nearbyAI: NearbyShipAI? = null
 
     /** The nearby ship's AI: whether it gave up or is running, and when it will. */
@@ -445,10 +451,10 @@ object VanillaSaveParser {
             out.redGiant = r.bool()
             out.pulsar = r.bool()
             out.pds = r.bool()
-            r.int() // vulnerable ships
+            out.pdsShips = r.int() // vulnerable ships
             out.asteroids = r.bool()
-            if (out.asteroids) repeat(5) { r.int() } // asteroid field
-            repeat(3) { r.int() } // solar flare fade, havoc, PDS ticks
+            if (out.asteroids) out.asteroidField = IntArray(5) { r.int() }
+            out.hazardTimers = IntArray(3) { r.int() } // solar flare fade, havoc, PDS ticks
             out.projectiles = VanillaProjectiles.read(r)
             if (!readExtendedShipInfo(r, out.ship, droneTypeOf)) return
             out.nearbyShip?.let { readExtendedShipInfo(r, it, droneTypeOf) }

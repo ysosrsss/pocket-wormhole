@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import org.newdawn.slick.SlickException;
 import org.newdawn.slick.util.InputAdapter;
 import xyz.znix.xftl.Datafile;
+import xyz.znix.xftl.modding.ModManager;
 import xyz.znix.xftl.VanillaDatafile;
 import xyz.znix.xftl.devutil.DebugConsole;
 import xyz.znix.xftl.hangar.EditableShip;
@@ -628,11 +629,26 @@ public class MainGame implements Game {
         vanillaDatafile = new VanillaDatafile(ftlDat.toFile());
 
         // TODO make mods adjustable in the ship select screen
-        datafile = Datafile.Companion.loadWithMods(vanillaDatafile);
+        try {
+            datafile = Datafile.Companion.loadWithMods(vanillaDatafile);
 
-        // Load the game content immediately - this will work until
-        // we support mods or turning Advanced Edition on or off.
-        content = new InGameState.GameContent(datafile, true, profile.getLanguage());
+            // Load the game content immediately - this will work until
+            // we support mods or turning Advanced Edition on or off.
+            content = new InGameState.GameContent(datafile, true, profile.getLanguage());
+        } catch (RuntimeException | Error ex) {
+            if (!ModManager.anyEnabled())
+                throw ex;
+
+            // A mod the engine can't load: turn the mods off and start
+            // without them, rather than crashing on every launch.
+            System.err.println("Failed to load the game with mods, disabling them:");
+            ex.printStackTrace(System.err);
+            ModManager.disableAll();
+            ModManager.setStartupError("The game couldn't start with these mods, so they were turned off.");
+            datafile = Datafile.Companion.loadWithMods(vanillaDatafile);
+            content = new InGameState.GameContent(datafile, true, profile.getLanguage());
+        }
+
 
         return true;
     }

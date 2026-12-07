@@ -1,5 +1,6 @@
 package xyz.znix.xftl.hangar
 
+import xyz.znix.xftl.atoi
 import xyz.znix.xftl.sys.XftlResources
 
 import org.jdom2.input.SAXBuilder
@@ -22,8 +23,8 @@ class RoomImageMeta private constructor(input: InputStream) {
 
         for (elem in doc.rootElement.getChildren("image")) {
             val path = elem.getAttributeValue("path")
-            val width = elem.getAttributeValue("width").toInt()
-            val height = elem.getAttributeValue("height").toInt()
+            val width = elem.getAttributeValue("width").atoi()
+            val height = elem.getAttributeValue("height").atoi()
 
             // Ignore the cloaking system's glow images
             if (path.endsWith("_glow.png"))
@@ -35,8 +36,8 @@ class RoomImageMeta private constructor(input: InputStream) {
 
             val doorways = ArrayList<Doorway>()
             for (doorElem in elem.getChildren("doorway")) {
-                val x = doorElem.getAttributeValue("x").toInt()
-                val y = doorElem.getAttributeValue("y").toInt()
+                val x = doorElem.getAttributeValue("x").atoi()
+                val y = doorElem.getAttributeValue("y").atoi()
                 val isVertical = doorElem.getAttributeValue("vertical")!!.toBoolean()
                 doorways += Doorway(ConstPoint(x, y), isVertical)
             }
@@ -45,8 +46,8 @@ class RoomImageMeta private constructor(input: InputStream) {
             var computerDirection: Direction? = null
             elem.getChild("computer")?.let { computerElem ->
                 computerPoint = ConstPoint(
-                    computerElem.getAttributeValue("x").toInt(),
-                    computerElem.getAttributeValue("y").toInt()
+                    computerElem.getAttributeValue("x").atoi(),
+                    computerElem.getAttributeValue("y").atoi()
                 )
                 computerDirection = Direction.valueOf(computerElem.getAttributeValue("dir"))
             }

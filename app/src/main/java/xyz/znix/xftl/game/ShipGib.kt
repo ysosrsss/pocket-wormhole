@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.TWO_PI
 import xyz.znix.xftl.VisualRandom
@@ -20,7 +21,7 @@ class ShipGib(val ship: ShipBlueprint, node: Element) {
     val velocityRange = parseRange(node.getChild("velocity"))
     val directionRange = parseRange(node.getChild("direction"))
     val angularVelocityRange = parseRange(node.getChild("angular"))
-    val offset = ConstPoint(node.getChildTextTrim("x").toInt(), node.getChildTextTrim("y").toInt())
+    val offset = ConstPoint(node.getChildTextTrim("x").atoi(), node.getChildTextTrim("y").atoi())
 
     init {
         imgPath = "img/ship/${ship.img}_${node.name}.png"

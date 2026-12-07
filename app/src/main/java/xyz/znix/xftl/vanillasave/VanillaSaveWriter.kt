@@ -1,5 +1,6 @@
 package xyz.znix.xftl.vanillasave
 
+import xyz.znix.xftl.environment.AsteroidEnvironment
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.crew.LivingCrew
 import xyz.znix.xftl.crew.Skill
@@ -207,10 +208,31 @@ object VanillaSaveWriter {
         val afterFlag = VanillaSaveFormat.TAIL_NEARBY_FLAG + 4
         w.bool(hazard == Beacon.EnvironmentType.SUN)
         w.bool(hazard == Beacon.EnvironmentType.PULSAR)
-        w.raw(tail.copyOfRange(afterFlag + 8, afterFlag + 16))
+        // The anti-ship battery: which ships it fires at (0 the player,
+        // 1 the enemy, 2 both) and, after the other hazards, its timers.
+        val asbTarget = game.asb.target
+        val asbTimers = game.asb.vanillaTimers()
+        if (asbTarget == null) {
+            w.raw(tail.copyOfRange(afterFlag + 8, afterFlag + 16))
+        } else {
+            w.bool(true)
+            w.int(asbTarget.ordinal)
+        }
         w.bool(hazard == Beacon.EnvironmentType.ASTEROID)
-        if (hazard == Beacon.EnvironmentType.ASTEROID) repeat(5) { w.int(0) }
-        w.raw(tail.copyOfRange(afterFlag + 20, tail.size - 4)) // Hazard timers.
+        if (hazard == Beacon.EnvironmentType.ASTEROID) {
+            val field = (game.currentBeacon.getEnvironment(game) as? AsteroidEnvironment)?.vanillaState()
+            if (field != null) field.forEach { w.int(it) } else repeat(5) { w.int(0) }
+        }
+        // Hazard timers: solar flare fade, the time since the battery's last
+        // volley and the time to its next shot (ms).
+        val timers = tail.copyOfRange(afterFlag + 20, tail.size - 4)
+        if (asbTimers == null) {
+            w.raw(timers)
+        } else {
+            w.raw(timers.copyOfRange(0, 4))
+            w.int(asbTimers.first)
+            w.int(asbTimers.second)
+        }
         VanillaProjectiles.write(w, player, nearby)
         writeExtendedShipInfo(w, game, player)
         if (nearby != null) writeExtendedShipInfo(w, game, nearby)

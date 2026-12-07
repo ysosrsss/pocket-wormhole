@@ -1,5 +1,6 @@
 package xyz.znix.xftl.systems
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.AbstractSystem
 import xyz.znix.xftl.Blueprint
@@ -8,11 +9,11 @@ import xyz.znix.xftl.SystemInfo
 class SystemBlueprint(xml: Element) : Blueprint(xml) {
     val type: String = xml.getChildTextTrim("type")
 
-    val startPower: Int = xml.getChildTextTrim("startPower").toInt()
-    val maxPower: Int = xml.getChildTextTrim("maxPower").toInt()
-    override val cost: Int = xml.getChildTextTrim("cost").toInt()
+    val startPower: Int = xml.getChildTextTrim("startPower").atoi()
+    val maxPower: Int = xml.getChildTextTrim("maxPower").atoi()
+    override val cost: Int = xml.getChildTextTrim("cost").atoi()
 
-    val upgradeCost: List<Int> = xml.getChild("upgradeCost").getChildren("level").map { it.text.toInt() }
+    val upgradeCost: List<Int> = xml.getChild("upgradeCost").getChildren("level").map { it.text.atoi() }
 
     val onIconPath = "img/icons/s_${type}_green1.png"
     val roomIconPath: String = "img/icons/s_${type}_overlay.png"

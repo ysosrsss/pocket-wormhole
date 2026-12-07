@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import xyz.znix.xftl.sys.XftlResources
 
 import org.jdom2.Element
@@ -41,7 +42,7 @@ class HotkeyManager {
     private fun parseGroup(elem: Element): HotkeyGroup {
         val id = elem.requireAttributeValue("id")
         val uiName = elem.requireAttributeValue("ui_name")
-        val columnCount = elem.getAttributeValue("columns")?.toInt() ?: 1
+        val columnCount = elem.getAttributeValue("columns")?.atoi() ?: 1
 
         val hotkeys = ArrayList<Hotkey>()
         for (child in elem.children) {

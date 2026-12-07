@@ -1,5 +1,6 @@
 package xyz.znix.xftl.weapons
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.crew.ShipDamage
@@ -19,7 +20,7 @@ import kotlin.random.Random
 import kotlin.random.nextInt
 
 class BeamBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
-    val length: Int = xml.getChildTextTrim("length").toInt()
+    val length: Int = xml.getChildTextTrim("length").atoi()
 
     /**
      * Makes ion beams hit shield like zoltan shield. This is a Hyperspace tag.
@@ -35,9 +36,9 @@ class BeamBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
 
     val beamColour: Colour? = xml.getChild("color")?.let {
         Colour(
-            it.getChildTextTrim("r").toInt(),
-            it.getChildTextTrim("g").toInt(),
-            it.getChildTextTrim("b").toInt()
+            it.getChildTextTrim("r").atoi(),
+            it.getChildTextTrim("g").atoi(),
+            it.getChildTextTrim("b").atoi()
         )
     }
 

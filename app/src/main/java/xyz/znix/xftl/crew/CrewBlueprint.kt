@@ -1,5 +1,6 @@
 package xyz.znix.xftl.crew
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Blueprint
 import xyz.znix.xftl.GameText
@@ -7,7 +8,7 @@ import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.rendering.Colour
 
 class CrewBlueprint(elem: Element) : Blueprint(elem) {
-    override val cost: Int = elem.getChildTextTrim("cost").toInt()
+    override val cost: Int = elem.getChildTextTrim("cost").atoi()
 
     /**
      * A list of text ID keys corresponding to this race's special abilities.
@@ -100,9 +101,9 @@ class CrewBlueprint(elem: Element) : Blueprint(elem) {
             return colourElements.map {
                 // Alpha is 0-1, the others are 0-255
                 Colour(
-                    it.getAttributeValue("r").toInt() / 255f,
-                    it.getAttributeValue("g").toInt() / 255f,
-                    it.getAttributeValue("b").toInt() / 255f,
+                    it.getAttributeValue("r").atoi() / 255f,
+                    it.getAttributeValue("g").atoi() / 255f,
+                    it.getAttributeValue("b").atoi() / 255f,
                     it.getAttributeValue("a").toFloat()
                 )
             }

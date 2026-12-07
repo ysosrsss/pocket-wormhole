@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Blueprint
 import xyz.znix.xftl.ItemBlueprint
@@ -219,7 +220,7 @@ class ResourceSet() : Map<Resource, Int> {
      */
     constructor(elem: Element, refs: RefLoader, game: InGameState) : this() {
         for (res in Resource.values()) {
-            val count = elem.getAttributeValue(res.name)?.toInt() ?: 0
+            val count = elem.getAttributeValue(res.name)?.atoi() ?: 0
             this[res] = count
         }
 
@@ -247,7 +248,7 @@ class ResourceSet() : Map<Resource, Int> {
 
             // Find the RemoveCrewEval object by its index into it's event
             val eventId = crewElem.getAttributeValue("event")
-            val index = crewElem.getAttributeValue("index")!!.toInt()
+            val index = crewElem.getAttributeValue("index")!!.atoi()
 
             val event = game.eventManager.getByDeserialisationId(eventId)
             val info = event.removedCrew[index]
@@ -258,7 +259,7 @@ class ResourceSet() : Map<Resource, Int> {
         }
 
         for (damageElem in elem.getChildren("hullDamage")) {
-            val amount = damageElem.getAttributeValue("amount")!!.toInt()
+            val amount = damageElem.getAttributeValue("amount")!!.atoi()
             val system: String? = damageElem.getAttributeValue("system")
             val fire = damageElem.getAttributeValue("fire")!!.toBoolean()
             val breach = damageElem.getAttributeValue("breach")!!.toBoolean()
@@ -266,7 +267,7 @@ class ResourceSet() : Map<Resource, Int> {
         }
 
         for (upgradeElem in elem.getChildren("upgrade")) {
-            val amount: Int = upgradeElem.getAttributeValue("amount")!!.toInt()
+            val amount: Int = upgradeElem.getAttributeValue("amount")!!.atoi()
             val system: String = upgradeElem.getAttributeValue("system")!!
             upgrades += EventSystemUpgrade(amount, system)
         }

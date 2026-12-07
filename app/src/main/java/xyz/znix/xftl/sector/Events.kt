@@ -1,5 +1,6 @@
 package xyz.znix.xftl.sector
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.GameText
 import xyz.znix.xftl.crew.CrewBlueprint
@@ -57,7 +58,7 @@ class Event(
     val hullDamage: List<EventHullDamage>
     val systemUpgrades: List<EventSystemUpgrade>
 
-    val modifyPursuit: Int = elem.getChild("modifyPursuit")?.getAttributeValue("amount")?.toInt() ?: 0
+    val modifyPursuit: Int = elem.getChild("modifyPursuit")?.getAttributeValue("amount")?.atoi() ?: 0
     val unlockShip: String? = elem.getChild("unlockShip")?.getAttributeValue("id")
 
     val boarderRace: String?
@@ -92,8 +93,8 @@ class Event(
             for (child in modElem.children) {
                 check(child.name == "item")
                 val type = Resource.byName(child.getAttributeValue("type"))
-                val min = child.getAttributeValue("min").toInt()
-                val max = child.getAttributeValue("max").toInt()
+                val min = child.getAttributeValue("min").atoi()
+                val max = child.getAttributeValue("max").atoi()
                 items[type] = min..max
             }
         } else {
@@ -103,7 +104,7 @@ class Event(
 
         val crewElem = elem.getChild("crewMember")
         if (crewElem != null) {
-            val count = crewElem.getAttributeValue("amount").toInt()
+            val count = crewElem.getAttributeValue("amount").atoi()
 
             val race = crewElem.getAttributeValue("class")
 
@@ -120,14 +121,14 @@ class Event(
             }
 
             val skills = HashMap<Skill, Float>()
-            crewElem.getAttributeValue("all_skills")?.toInt()?.let { level ->
+            crewElem.getAttributeValue("all_skills")?.atoi()?.let { level ->
                 for (skill in Skill.values()) {
                     // Use 0.5 times so that 1 is fully green, and 2 is fully yellow.
                     skills[skill] = 0.5f * level
                 }
             }
             for (skill in Skill.values()) {
-                crewElem.getAttributeValue(skill.xmlName)?.toInt()?.let { level ->
+                crewElem.getAttributeValue(skill.xmlName)?.atoi()?.let { level ->
                     skills[skill] = 0.5f * level
                 }
             }
@@ -163,8 +164,8 @@ class Event(
         if (boardersElem != null) {
             // TODO what's the default race?
             boarderRace = boardersElem.getAttributeValue("class") ?: "random"
-            val min = boardersElem.getAttributeValue("min").toInt()
-            val max = boardersElem.getAttributeValue("max").toInt()
+            val min = boardersElem.getAttributeValue("min").atoi()
+            val max = boardersElem.getAttributeValue("max").atoi()
             boarderCount = min..max
         } else {
             boarderRace = null
@@ -190,7 +191,7 @@ class Event(
 
         hullDamage = ArrayList()
         for (damageElem in elem.getChildren("damage")) {
-            val amount = damageElem.getAttributeValue("amount")!!.toInt()
+            val amount = damageElem.getAttributeValue("amount")!!.atoi()
             val system: String? = damageElem.getAttributeValue("system")
 
             val effect: String? = damageElem.getAttributeValue("effect")
@@ -202,7 +203,7 @@ class Event(
 
         systemUpgrades = ArrayList()
         for (upgradeElem in elem.getChildren("upgrade")) {
-            val amount = upgradeElem.getAttributeValue("amount")!!.toInt()
+            val amount = upgradeElem.getAttributeValue("amount")!!.atoi()
             val system = upgradeElem.getAttributeValue("system")!!
             systemUpgrades.add(EventSystemUpgrade(amount, system))
         }
@@ -232,7 +233,7 @@ class Event(
             val system = statusElem.getAttributeValue("system")
 
             // In the case of type=clear, no amount is needed.
-            val amount = statusElem.getAttributeValue("amount")?.toInt() ?: 0
+            val amount = statusElem.getAttributeValue("amount")?.atoi() ?: 0
 
             statuses.add(EventStatus(system, op, target, amount))
         }
@@ -408,7 +409,9 @@ class Event(
                 Difficulty.HARD -> -1
             }
             val sector = (game.currentBeacon.sector.sectorNumber + difficultyShift).coerceAtLeast(0)
-            val rewards = LootDropGenerator.generateRewards(game, rand, autoRewards.second, autoRewards.first, sector)
+            val rewards = LootDropGenerator.generateRewards(
+                game, rand, autoRewards.second, autoRewards.first, sector, blueprintRewards.isNotEmpty()
+            )
             resourcesGained += rewards
         }
 
@@ -575,14 +578,14 @@ class Choice(val text: IEventText, lazyEvent: Lazy<IEvent>, elem: Element, val d
     /**
      * The minimum level of a system required by [req].
      */
-    val minLevel: Int? = elem.getAttributeValue("lvl")?.toInt()
+    val minLevel: Int? = elem.getAttributeValue("lvl")?.atoi()
 
     /**
      * The maximum level of a system required by [req].
      *
      * Note this is usually used with (or replaced by) [maxGroup].
      */
-    val maxLevel: Int? = elem.getAttributeValue("max_lvl")?.toInt()
+    val maxLevel: Int? = elem.getAttributeValue("max_lvl")?.atoi()
 
     /**
      * This defines a group of choices, only one of which can be displayed.
@@ -593,7 +596,7 @@ class Choice(val text: IEventText, lazyEvent: Lazy<IEvent>, elem: Element, val d
      * This behaviour doesn't seem to be documented anywhere, and is largely
      * guessed from the XML.
      */
-    val maxGroup: Int? = elem.getAttributeValue("max_group")?.toInt()
+    val maxGroup: Int? = elem.getAttributeValue("max_group")?.atoi()
 
     /**
      * true/false, true if omitted. Determines whether the choice will appear as (literally) a blue choice.

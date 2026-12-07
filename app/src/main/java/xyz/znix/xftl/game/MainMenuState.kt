@@ -19,7 +19,6 @@ import xyz.znix.xftl.ui.UIProvider
 import xyz.znix.xftl.ui.Widget
 import xyz.znix.xftl.ui.WidgetContainer
 import xyz.znix.xftl.sys.XftlResources
-import xyz.znix.xftl.Translator
 
 /**
  * The game's title screen, shown when the game opens (issue #2).
@@ -46,9 +45,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
 
     private var mouseX = 0
     private var mouseY = 0
-    private val translator: Translator by lazy {
-        Translator(datafile, main.profile.language)
-    }
+    private val translator get() = main.gameContent.translator
 
     private var musicStarted = false
 
@@ -113,6 +110,11 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
             it.updateLoopedSounds(false)
             it.updateMusic(delta)
         }
+
+        // The mods were turned off because the game couldn't start with
+        // them: open the panel to say so.
+        if (modsPanel == null && ModManager.startupError != null)
+            openModsPanel()
 
         modsPanel?.update()
     }
@@ -183,13 +185,19 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
     private fun getFont(name: String): SILFontLoader =
         SILFontLoader(resourceContext, datafile, datafile["fonts/$name.font"])
 
+    private fun openModsPanel() {
+        modsPanel = ModsPanel(panelFonts.title, panelFonts.text, panelFonts.button, translator) {
+            modsPanel = null
+        }
+    }
+
     private fun buttonFont(): SILFontLoader = getFont("HL2").apply { scale = 2f }
 
     private fun showConfirmNewGame() {
         val widget = SpecDeserialiser(uiProvider).load("confirm_new_game").mainWidget
         // Labels don't wrap by themselves: wrap to the box, like vanilla's lines.
         val message = widget.byId["message"] as Label
-        message.text = main.gameContent.translator["confirm_new_game"].split("\n")
+        message.text = translator["confirm_new_game"].split("\n")
             .flatMap { message.font.wrapString(it, CONFIRM_TEXT_WIDTH) }
             .joinToString("\n")
         widget.root.updateSizes()
@@ -215,7 +223,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
 
         override fun getImg(path: String): Image = this@MainMenuState.getImg(path)
 
-        override fun translate(key: String): String? = main.gameContent.translator.translations[key]
+        override fun translate(key: String): String? = translator.translations[key]
 
         override fun getDebugOutlineColour(widget: Widget): Colour? = null
 
@@ -250,9 +258,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
         }
 
         if (isOverModsButton(x, y)) {
-            modsPanel = ModsPanel(panelFonts.title, panelFonts.text, panelFonts.button, translator) {
-                modsPanel = null
-            }
+            openModsPanel()
             return
         }
 
@@ -300,7 +306,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
         )
         profilePanel = ProfilePanel(
             font("JustinFont12Bold"), font("JustinFont10"), font("HL2").apply { scale = 2f },
-            main.profile, main.gameContent.achievements, families, main.gameContent.translator,
+            main.profile, main.gameContent.achievements, families, translator,
             { bytes ->
                 val path = main.vanillaSavePath
                 java.nio.file.Files.createDirectories(path.parent)

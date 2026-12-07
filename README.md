@@ -310,6 +310,10 @@ in the same folder as the saves; back up the old one first.
 
 - XSLT-based mod patches are unsupported (Saxon doesn't run on Android);
   vanilla data and most Slipstream mods work fine.
+- Mods made for FTL: Hyperspace (Multiverse, Arsenal+ and others with a
+  `hyperspace.xml` or Lua scripts) aren't supported: Hyperspace is a separate
+  engine extension for the PC game. MODS refuses them; if a mod still stops
+  the game from starting, the game turns mods off and opens MODS.
 - Requires Android 8.0+ (API 26) and a GLES 3.0 GPU (everything from ~2014 on).
 - The hangar ship editor UI is mouse-centric; it works with touch but is fiddly.
 - Hover-dependent desktop UI (tooltips) only shows while you're touching —

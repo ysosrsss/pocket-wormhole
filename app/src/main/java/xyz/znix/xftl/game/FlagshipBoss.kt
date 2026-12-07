@@ -44,6 +44,9 @@ class FlagshipBoss private constructor(val sector: Sector, val game: InGameState
     /** Where the flagship started in the sector (its path to the base starts there). */
     private var startBeacon: Beacon? = null
 
+    /** The beacon the flagship's path to the base starts from. */
+    val pathStart: Beacon? get() = startBeacon
+
     /**
      * The Power Surge (GitHub issue #15): stage 2's drone swarm and stage
      * 3's laser barrage/Zoltan-shield restore. Null on stage 1.

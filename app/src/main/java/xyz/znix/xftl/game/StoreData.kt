@@ -1,5 +1,6 @@
 package xyz.znix.xftl.game
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Blueprint
 import xyz.znix.xftl.augments.AugmentBlueprint
@@ -59,11 +60,13 @@ class StoreData {
         val ship = game.player
         val numSystems = ship.systems.size
 
+        // As vanilla does it (Store setup, 004c3b20 in FTL 1.6.14): the number
+        // of sections above is the total, and they're all different.
         val possibleSections = ArrayList<Section>()
+        possibleSections += Section.WEAPONS
+        possibleSections += Section.DRONES
         possibleSections += Section.AUGMENTS
         possibleSections += Section.CREW
-        possibleSections += Section.DRONES
-        possibleSections += Section.WEAPONS
 
         // On non-AE, systems don't spawn once you've got them all.
         if (game.content.enableAdvancedEdition || numSystems < 11) {
@@ -73,13 +76,27 @@ class StoreData {
         // If you have <11 systems (including subsystems), there's
         // a 50% chance the first section will be a systems section.
         if (numSystems < 11 && rand.rollChance(50)) {
-            possibleSections.remove(Section.SYSTEMS)
             sections += Section.SYSTEMS
         }
 
-        // Randomly spawn the rest of the sections
-        for (i in 0 until numSections) {
-            sections += possibleSections.removeAt(possibleSections.indices.random(rand))
+        // Randomly pick the rest of the sections
+        while (sections.size < numSections) {
+            val remaining = possibleSections.filter { it !in sections }
+            if (remaining.isEmpty())
+                break
+            sections += remaining.random(rand)
+        }
+
+        // Vanilla doesn't sell drones to a ship without a drone system, unless
+        // there's a systems section (which then offers drone control). The
+        // drones section becomes the first of weapons, augments, crew and
+        // systems the store doesn't have yet.
+        val playerHasDrones = ship.systems.any { it is Drones }
+        if (Section.DRONES in sections && Section.SYSTEMS !in sections && !playerHasDrones) {
+            val replacement = listOf(Section.WEAPONS, Section.AUGMENTS, Section.CREW, Section.SYSTEMS)
+                .firstOrNull { it in possibleSections && it !in sections }
+            if (replacement != null)
+                sections[sections.indexOf(Section.DRONES)] = replacement
         }
 
         systems += generateSystems(game, rand)
@@ -209,7 +226,7 @@ class StoreData {
         }
 
         for (resource in Resource.entries) {
-            val value = elem.getAttributeValue(resource.name)?.toInt() ?: continue
+            val value = elem.getAttributeValue(resource.name)?.atoi() ?: continue
             availableResources[resource] = value
         }
 

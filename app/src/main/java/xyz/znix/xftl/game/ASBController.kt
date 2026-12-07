@@ -43,11 +43,18 @@ import kotlin.random.Random
 class ASBController(private val game: InGameState) {
     private var armedTarget: ASBTarget? = null
 
+    /** Which ships the battery fires at, while it's armed. */
+    val target: ASBTarget? get() = armedTarget
+
     // Time until the next ambient (cosmetic) shot.
     private var ambientTimer = 0f
 
-    // Time until the next damaging shot.
+    // Time until the next damaging shot, out of [salvoDelay].
     private var salvoTimer = 0f
+    private var salvoDelay = 0f
+
+    // Timers from a vanilla save, kept through the arming that follows it.
+    private var importedCycle = false
 
     // Whether the environWarning alarm has played for the current
     // LOCKED banner window (edge-triggered, like vanilla's banner).
@@ -104,16 +111,39 @@ class ASBController(private val game: InGameState) {
     fun arm(target: ASBTarget, resetCycle: Boolean) {
         val wasDisarmed = armedTarget == null
         armedTarget = target
-        if (resetCycle || wasDisarmed)
+        if ((resetCycle || wasDisarmed) && !importedCycle)
             restartCycle()
+        importedCycle = false
     }
 
     fun disarm() {
         armedTarget = null
     }
 
+    /**
+     * The battery's timers as a vanilla save holds them (`0041d070` in FTL
+     * 1.6.14): the time since the last damaging volley and the time to
+     * the next shot, both in ms.
+     */
+    fun vanillaTimers(): Pair<Int, Int>? {
+        if (armedTarget == null) return null
+        val sinceVolley = ((salvoDelay - salvoTimer) * 1000).toInt().coerceAtLeast(0)
+        return Pair(sinceVolley, (ambientTimer * 1000).toInt().coerceAtLeast(0))
+    }
+
+    /** Carry on from a vanilla save's timers (see [vanillaTimers]). */
+    fun applyVanillaTimers(sinceVolleyMs: Int, nextShotMs: Int) {
+        val since = sinceVolleyMs / 1000f
+        salvoDelay = (SALVO_DELAY_MIN..SALVO_DELAY_MAX).random(Random).coerceAtLeast(since + AFTER_SALVO_DELAY)
+        salvoTimer = salvoDelay - since
+        ambientTimer = if (nextShotMs > 0) nextShotMs / 1000f else AFTER_SALVO_DELAY
+        alarmPlayed = salvoTimer <= LOCKED_BANNER_TIME
+        importedCycle = armedTarget == null
+    }
+
     private fun restartCycle() {
-        salvoTimer = (SALVO_DELAY_MIN..SALVO_DELAY_MAX).random(Random)
+        salvoDelay = (SALVO_DELAY_MIN..SALVO_DELAY_MAX).random(Random)
+        salvoTimer = salvoDelay
         ambientTimer = (AMBIENT_DELAY_MIN..AMBIENT_DELAY_MAX).random(Random)
         alarmPlayed = false
     }
@@ -138,7 +168,8 @@ class ASBController(private val game: InGameState) {
 
         if (salvoTimer <= 0f) {
             fireVolley(target, real = true)
-            salvoTimer = (SALVO_DELAY_MIN..SALVO_DELAY_MAX).random(Random)
+            salvoDelay = (SALVO_DELAY_MIN..SALVO_DELAY_MAX).random(Random)
+            salvoTimer = salvoDelay
 
             // The exe's next-shot timer after a queued shot is 0.5 s.
             ambientTimer = AFTER_SALVO_DELAY

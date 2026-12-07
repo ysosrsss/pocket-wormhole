@@ -1,5 +1,6 @@
 package xyz.znix.xftl.weapons
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.game.FTLSound
@@ -15,16 +16,16 @@ abstract class AbstractWeaponBlueprint(xml: Element) : Blueprint(xml) {
     val launcher: String = xml.getChildTextTrim("weaponArt")
     val projectile: String? = xml.getChildTextTrim("image")
     open val explosion: String? = xml.getChildTextTrim("explosion")
-    val shots = xml.getChildTextTrim("shots")?.toInt() ?: 1
-    val damage = xml.getChildTextTrim("damage")?.toInt() ?: 0
-    val sysDamage = xml.getChildTextTrim("sysDamage")?.toInt() ?: 0
-    val ionDamage = xml.getChildTextTrim("ion")?.toInt() ?: 0
-    val shieldPiercing: Int = xml.getChildTextTrim("sp")?.toInt() ?: 0
-    val missilesUsed: Int = xml.getChildTextTrim("missiles")?.toInt() ?: 0
-    val speed: Int? = xml.getChildTextTrim("speed")?.toInt()
-    val personnelDamage: Int = xml.getChildTextTrim("persDamage")?.toInt() ?: 0
-    val chargeLevels: Int? = xml.getChildTextTrim("chargeLevels")?.toInt()
-    val hullBust: Int = xml.getChildTextTrim("hullBust")?.toInt() ?: 0
+    val shots = xml.getChildTextTrim("shots")?.atoi() ?: 1
+    val damage = xml.getChildTextTrim("damage")?.atoi() ?: 0
+    val sysDamage = xml.getChildTextTrim("sysDamage")?.atoi() ?: 0
+    val ionDamage = xml.getChildTextTrim("ion")?.atoi() ?: 0
+    val shieldPiercing: Int = xml.getChildTextTrim("sp")?.atoi() ?: 0
+    val missilesUsed: Int = xml.getChildTextTrim("missiles")?.atoi() ?: 0
+    val speed: Int? = xml.getChildTextTrim("speed")?.atoi()
+    val personnelDamage: Int = xml.getChildTextTrim("persDamage")?.atoi() ?: 0
+    val chargeLevels: Int? = xml.getChildTextTrim("chargeLevels")?.atoi()
+    val hullBust: Int = xml.getChildTextTrim("hullBust")?.atoi() ?: 0
 
     // Parse these as floats and round back to ints, as vanilla appears to
     // accept but silently truncate them. The Insurrection+ mod has floats
@@ -33,10 +34,10 @@ abstract class AbstractWeaponBlueprint(xml: Element) : Blueprint(xml) {
     val breachChance: Int = xml.getChildTextTrim("breachChance")?.toFloat()?.toInt() ?: 0
 
     // If set, always 3s stun duration
-    val stunChance: Int = xml.getChildTextTrim("stunChance")?.toInt() ?: 0
+    val stunChance: Int = xml.getChildTextTrim("stunChance")?.atoi() ?: 0
 
     // This is the duration, if set always 100% chance
-    val stun: Int = xml.getChildTextTrim("stun")?.toInt() ?: 0
+    val stun: Int = xml.getChildTextTrim("stun")?.atoi() ?: 0
 
     // Lockdown bombs (BOMB_LOCK, vanilla blueprints.xml): detonating seals
     // the target room with a crystal coating for 12 seconds.
@@ -48,13 +49,13 @@ abstract class AbstractWeaponBlueprint(xml: Element) : Blueprint(xml) {
     val noSysDamage = xml.getChildTextTrim("noSysDamage")?.toBoolean() ?: false
 
     // Hyperspace tag, a flat reduction to the evasion used in calculations with that gun (can be negative)
-    val accuracyModifier: Int = xml.getChildTextTrim("accuracyMod")?.toInt() ?: 0
+    val accuracyModifier: Int = xml.getChildTextTrim("accuracyMod")?.atoi() ?: 0
 
     // Power, charge time and cost are null for drone blueprints.
     // Use some semi-sane defaults to avoid having to check everywhere.
-    val power = xml.getChildTextTrim("power")?.toInt() ?: 1
+    val power = xml.getChildTextTrim("power")?.atoi() ?: 1
     val chargeTime: Float = xml.getChildTextTrim("cooldown")?.toFloat() ?: 5f
-    override val cost: Int = xml.getChildTextTrim("cost")?.toInt() ?: 0
+    override val cost: Int = xml.getChildTextTrim("cost")?.atoi() ?: 0
 
     val launchSounds = xml.getChild("launchSounds")?.let { SoundList(it) }
     val hitShipSounds = xml.getChild("hitShipSounds")?.let { SoundList(it) }
@@ -73,7 +74,7 @@ abstract class AbstractWeaponBlueprint(xml: Element) : Blueprint(xml) {
             val typeName = boostElem.getChildTextTrim("type")
             val type = BoostType.valueOf(typeName.toUpperCase(Locale.UK))
             val amount = boostElem.getChildTextTrim("amount").toFloat()
-            val count = boostElem.getChildTextTrim("count").toInt()
+            val count = boostElem.getChildTextTrim("count").atoi()
             boost = ChainBoost(type, amount, count)
         }
     }

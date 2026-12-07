@@ -1,5 +1,6 @@
 package xyz.znix.xftl.weapons
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.f
@@ -20,7 +21,7 @@ import kotlin.random.Random
 // Implementation for flak-style weapons, including the swarm missiles.
 class FlakBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
     override val explosion: String = super.explosion ?: "explosion_missile1"
-    val radius: Int = xml.getChildTextTrim("radius").toInt()
+    val radius: Int = xml.getChildTextTrim("radius").atoi()
 
     private val projectileSpecs: List<ProjectileSpec>
     val projectileCount: Int
@@ -31,7 +32,7 @@ class FlakBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
         xml.getChild("projectiles")?.getChildren("projectile")?.forEach { proj ->
             projectileSpecs += ProjectileSpec(
                 projectileSpecs.size,
-                proj.getAttributeValue("count")!!.toInt(),
+                proj.getAttributeValue("count")!!.atoi(),
                 proj.textTrim,
                 proj.getAttributeValue("fake")!!.toBoolean()
             )

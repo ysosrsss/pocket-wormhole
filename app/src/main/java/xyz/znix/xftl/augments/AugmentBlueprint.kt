@@ -1,5 +1,6 @@
 package xyz.znix.xftl.augments
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Blueprint
 import xyz.znix.xftl.Ship
@@ -16,7 +17,7 @@ import xyz.znix.xftl.layout.BreachInstance
  * to show likely pain points for modding.
  */
 open class AugmentBlueprint(elem: Element) : Blueprint(elem) {
-    override val cost: Int = elem.getChildTextTrim("cost").toInt()
+    override val cost: Int = elem.getChildTextTrim("cost").atoi()
     val stackable: Boolean = elem.getChildTextTrim("stackable")!!.toBoolean()
     val value: Float = elem.getChildTextTrim("value")?.toFloat() ?: 1f
 

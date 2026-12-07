@@ -1,5 +1,6 @@
 package xyz.znix.xftl.weapons
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.Animations
 import xyz.znix.xftl.Blueprint
@@ -13,19 +14,19 @@ import xyz.znix.xftl.rendering.Image
 
 class DroneBlueprint(xml: Element) : Blueprint(xml) {
     val type: DroneType = DroneType.valueOf(xml.getChildTextTrim("type"))
-    override val cost: Int? = xml.getChildTextTrim("cost")?.toInt()
-    val power: Int = xml.getChildTextTrim("power").toInt()
-    val speed: Int? = xml.getChildTextTrim("speed")?.toInt()
+    override val cost: Int? = xml.getChildTextTrim("cost")?.atoi()
+    val power: Int = xml.getChildTextTrim("power").atoi()
+    val speed: Int? = xml.getChildTextTrim("speed")?.atoi()
     val droneImage: String? = xml.getChildTextTrim("droneImage")
     val iconImage: String? = xml.getChildTextTrim("iconImage")
 
     // For defence drones (which includes anti-drones)
-    val cooldown: Int? = xml.getChildTextTrim("cooldown")?.toInt() // In milliseconds
+    val cooldown: Int? = xml.getChildTextTrim("cooldown")?.atoi() // In milliseconds
     val defenceTarget: String? = xml.getChildTextTrim("target") // Either DRONES or LASERS
 
     // For external drones, a 0-10 chance that this drone will dodge projectiles that hit it.
     // Nothing in vanilla uses it, but it's easy to implement.
-    val dodge: Int? = xml.getChildTextTrim("dodge")?.toInt()
+    val dodge: Int? = xml.getChildTextTrim("dodge")?.atoi()
 
     private val weaponBlueprintName: String? = xml.getChildTextTrim("weaponBlueprint")
     var weaponBlueprint: AbstractWeaponBlueprint? = null

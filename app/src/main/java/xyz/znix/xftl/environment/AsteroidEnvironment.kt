@@ -106,6 +106,37 @@ class AsteroidEnvironment(game: InGameState, beacon: Beacon) : AbstractEnvironme
         }
     }
 
+    /**
+     * The field's state the way a vanilla save holds it (`0040beb0` in FTL
+     * 1.6.14, after its shield parameter): phase time left (ms), phase
+     * (0 idle, 1 or 2 firing), time to the next rock (ms) and which ship
+     * is next.
+     */
+    fun vanillaState(): IntArray = intArrayOf(
+        0,
+        (phaseTimeRemaining * 1000).toInt().coerceAtLeast(0),
+        when (currentPhase) {
+            Phase.IDLE -> 0
+            Phase.FIRING_SLOW -> 1
+            Phase.FIRING_FAST -> 2
+        },
+        (firingTimer * 1000).toInt().coerceAtLeast(0),
+        if (fireAtEnemy) 1 else 0
+    )
+
+    /** Carry on from a vanilla save's field state (see [vanillaState]). */
+    fun applyVanillaState(state: IntArray) {
+        if (state.size < 5) return
+        currentPhase = when (state[2]) {
+            0 -> Phase.IDLE
+            2 -> Phase.FIRING_FAST
+            else -> Phase.FIRING_SLOW
+        }
+        if (state[1] > 0) phaseTimeRemaining = state[1] / 1000f
+        firingTimer = (state[3] / 1000f).coerceAtLeast(0f)
+        fireAtEnemy = state[4] % 2 == 1
+    }
+
     private fun switchPhase() {
         if (currentPhase == Phase.IDLE) {
             currentPhase = when (Random.rollChance(50)) {

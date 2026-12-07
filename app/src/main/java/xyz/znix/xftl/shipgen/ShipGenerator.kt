@@ -1,5 +1,6 @@
 package xyz.znix.xftl.shipgen
 
+import xyz.znix.xftl.atoi
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.crew.LivingCrewInfo
@@ -618,7 +619,7 @@ class ShipCrewOverride(elem: Element, bp: BlueprintManager) {
         val race: String = elem.getAttributeValue("type") ?: "human"
 
         val prop: Float = elem.getAttributeValue("prop")?.toFloat() ?: 0f
-        val amount: Int = elem.getAttributeValue("amount")?.toInt() ?: 0
+        val amount: Int = elem.getAttributeValue("amount")?.atoi() ?: 0
     }
 }
 
@@ -632,7 +633,7 @@ class ShipBlueprintOverride(elem: Element, bp: BlueprintManager) {
     init {
         blueprints = ArrayList()
 
-        count = elem.getAttributeValue("count").toInt()
+        count = elem.getAttributeValue("count").atoi()
         for (nameElem in elem.children) {
             require(nameElem.name == "name")
             blueprints += bp[nameElem.textTrim]

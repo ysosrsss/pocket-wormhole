@@ -300,12 +300,6 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
             cloud.image.draw(mapBase.x + cloud.x, mapBase.y + cloud.y)
         }
 
-        // In the last stand, the danger stripes sit behind everything else.
-        // TODO draw the player and boss ships below this.
-        if (sector.isLastStand) {
-            drawLastStandDangerZone(g)
-        }
-
         // Draw the connections to the adjacent beacons.
         drawBeaconLinesTo(g, game.currentBeacon, Constants.BEACON_LINE_PLAYER) { true }
 
@@ -452,9 +446,9 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
         // TODO draw the fleet advance after the beacons and the circling ship,
         //  but before the labels (which we currently draw at the same time
         //  as the beacons).
-        if (!sector.isLastStand) {
-            drawDangerZone(g)
-        }
+        // The last stand draws the same advancing zone from the left as other
+        // sectors (vanilla's StarMap_Render), though there it takes no beacons.
+        drawDangerZone(g)
 
         // For debugging, this can draw the grid the sectors fit in
         if (game.debugFlags.showMapGrid.set) {
@@ -608,18 +602,6 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                 tileY += fleetControlTile.height
 
                 fleetControlTile.draw(fleetControlX, tileY)
-            }
-        }
-    }
-
-    private fun drawLastStandDangerZone(g: Graphics) {
-        // The last stand is entirely covered in stripes.
-        g.colour = fleetAdvanceColour
-        g.fillRect(position.x.f, position.y.f, size.x.f, size.y.f)
-
-        for (tileX in position.x..position.x + size.x step fleetControlTile.width) {
-            for (tileY in position.y..position.y + size.y step fleetControlTile.height) {
-                fleetControlTile.draw(tileX, tileY)
             }
         }
     }

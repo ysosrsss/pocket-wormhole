@@ -26,6 +26,13 @@ object ModManager {
 
     class InvalidModException(message: String) : Exception(message)
 
+    /**
+     * Set when the game couldn't start with the enabled mods and turned them
+     * all off to start without them; shown in the mods panel.
+     */
+    @JvmStatic
+    var startupError: String? = null
+
     private val modDir: Path get() = PlatformSpecific.INSTANCE.modsDirectory
     private val orderFile: Path get() = modDir.resolve("order.txt")
 
@@ -88,6 +95,16 @@ object ModManager {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** Whether any mod would be loaded at the next start. */
+    @JvmStatic
+    fun anyEnabled(): Boolean = list().any { it.enabled }
+
+    /** Turn every mod off, keeping them installed and in order. */
+    @JvmStatic
+    fun disableAll() {
+        save(list().map { Entry(it.name, false) })
     }
 
     fun setEnabled(name: String, enabled: Boolean) {
@@ -158,14 +175,18 @@ object ModManager {
      */
     private fun validate(file: Path) {
         var anyEntries = false
+        var isMod = false
+        var needsHyperspace = false
         try {
             ZipInputStream(Files.newInputStream(file).buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     anyEntries = true
-                    val top = entry.name.substringBefore('/').lowercase()
-                    if (top in MOD_FOLDERS)
-                        return
+                    val path = entry.name.lowercase()
+                    if (path.substringBefore('/') in MOD_FOLDERS)
+                        isMod = true
+                    if (needsHyperspace(path))
+                        needsHyperspace = true
                 }
             }
         } catch (e: Exception) {
@@ -174,8 +195,24 @@ object ModManager {
 
         if (!anyEntries)
             throw InvalidModException("Not a mod file (not a .ftl or .zip)")
-        throw InvalidModException("Not an FTL mod (no data, img, audio or fonts folder inside)")
+        if (!isMod)
+            throw InvalidModException("Not an FTL mod (no data, img, audio or fonts folder inside)")
+        if (needsHyperspace)
+            throw InvalidModException(HYPERSPACE_MESSAGE)
     }
+
+    /**
+     * Hyperspace mods (Multiverse, Arsenal+, ...) patch hyperspace.xml or run
+     * Lua scripts. Both need FTL: Hyperspace, which changes the game's code,
+     * so they can't work here; installing one would stop the game starting.
+     */
+    private fun needsHyperspace(path: String): Boolean {
+        val name = path.substringAfterLast('/')
+        return name.startsWith("hyperspace.xml") || name.startsWith("hyperspace.append.xml") ||
+                name.endsWith(".lua")
+    }
+
+    const val HYPERSPACE_MESSAGE = "Needs FTL: Hyperspace (like Multiverse or Arsenal+), which isn't supported."
 
     private val MOD_FOLDERS = setOf("data", "img", "audio", "fonts", "mod-appendix")
 }
