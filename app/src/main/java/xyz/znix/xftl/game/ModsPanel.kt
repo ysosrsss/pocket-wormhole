@@ -2,6 +2,7 @@ package xyz.znix.xftl.game
 
 import xyz.znix.xftl.Constants
 import xyz.znix.xftl.SILFontLoader
+import xyz.znix.xftl.Translator
 import xyz.znix.xftl.f
 import xyz.znix.xftl.modding.ModManager
 import xyz.znix.xftl.rendering.Colour
@@ -21,6 +22,7 @@ class ModsPanel(
     private val titleFont: SILFontLoader,
     private val textFont: SILFontLoader,
     private val buttonFont: SILFontLoader,
+    private val translator: Translator,
     private val close: () -> Unit
 ) {
     private val modImport = PlatformSpecific.INSTANCE.modImport
@@ -53,11 +55,17 @@ class ModsPanel(
         reload()
     }
 
+    /** Look up a translated string. */
+    private fun t(key: String): String = translator[key]
+
+    /** Look up a translated string with one argument, substituted for `\1` in the XML. */
+    private fun t(key: String, arg: String): String = translator[key].replace("\\1", arg)
+
     private fun reload() {
         mods = try {
             ModManager.list()
         } catch (e: Exception) {
-            setStatus("Couldn't read the mods folder: ${e.message}", true)
+            setStatus(t("xftl_mods_status_read_error", e.message ?: ""), true)
             emptyList()
         }
         infos = mods.associate { it.name to ModManager.info(it.name) }
@@ -88,14 +96,11 @@ class ModsPanel(
             return
         }
 
-        titleFont.drawString(X + 20f, Y + 34f, "MODS", Constants.SECTOR_CUTOUT_TEXT)
+        titleFont.drawString(X + 20f, Y + 34f, t("xftl_mods"), Constants.SECTOR_CUTOUT_TEXT)
 
         val listTop = Y + 54
         if (mods.isEmpty()) {
-            val lines = textFont.wrapString(
-                "No mods installed. Tap ADD MOD and pick a Slipstream mod file (.ftl or .zip) " +
-                        "- for example from your Downloads folder.", W - 40
-            )
+            val lines = textFont.wrapString(t("xftl_mods_empty"), W - 40)
             for ((i, line) in lines.withIndex())
                 textFont.drawString(X + 20f, listTop + 30f + i * lineHeight, line, Constants.SECTOR_CUTOUT_TEXT)
         }
@@ -113,7 +118,10 @@ class ModsPanel(
             hits += Hit(X + 12, rowY, NAME_W + 24, ROW_H - 4) { showDetails(mod.name, info) }
 
             val onX = X + W - 24 - DELETE_W - 12 - TOGGLE_W
-            button(g, mouseX, mouseY, onX, rowY + 4, TOGGLE_W, ROW_H - 12, if (mod.enabled) "ON" else "OFF", mod.enabled) {
+            button(
+                g, mouseX, mouseY, onX, rowY + 4, TOGGLE_W, ROW_H - 12,
+                if (mod.enabled) t("xftl_mods_on") else t("xftl_mods_off"), mod.enabled
+            ) {
                 ModManager.setEnabled(mod.name, !mod.enabled)
                 changed = true
                 confirmDelete = null
@@ -121,12 +129,15 @@ class ModsPanel(
             }
 
             val deleting = confirmDelete == mod.name
-            button(g, mouseX, mouseY, X + W - 24 - DELETE_W, rowY + 4, DELETE_W, ROW_H - 12, if (deleting) "SURE?" else "REMOVE", deleting) {
+            button(
+                g, mouseX, mouseY, X + W - 24 - DELETE_W, rowY + 4, DELETE_W, ROW_H - 12,
+                if (deleting) t("xftl_mods_sure") else t("xftl_mods_remove"), deleting
+            ) {
                 if (deleting) {
                     ModManager.delete(mod.name)
                     changed = true
                     confirmDelete = null
-                    setStatus("Removed ${mod.name}.", false)
+                    setStatus(t("xftl_mods_status_removed", mod.name), false)
                     reload()
                 } else {
                     confirmDelete = mod.name
@@ -137,10 +148,10 @@ class ModsPanel(
         // Paging, for long mod lists.
         if (mods.size > rows) {
             val pageY = listTop + rows * ROW_H
-            button(g, mouseX, mouseY, X + W / 2 - 110, pageY, 100, 36, "UP", false, firstRow > 0) {
+            button(g, mouseX, mouseY, X + W / 2 - 110, pageY, 100, 36, t("xftl_mods_up"), false, firstRow > 0) {
                 firstRow = (firstRow - rows).coerceAtLeast(0)
             }
-            button(g, mouseX, mouseY, X + W / 2 + 10, pageY, 100, 36, "DOWN", false, firstRow + rows < mods.size) {
+            button(g, mouseX, mouseY, X + W / 2 + 10, pageY, 100, 36, t("xftl_mods_down"), false, firstRow + rows < mods.size) {
                 firstRow = (firstRow + rows).coerceAtMost(mods.size - 1)
             }
         }
@@ -149,19 +160,22 @@ class ModsPanel(
             val colour = if (statusIsError) Constants.SYS_ENERGY_BROKEN else Constants.SYS_ENERGY_ACTIVE
             textFont.drawString(X + 20f, Y + H - 126f, fitLine(it, W - 40), colour)
         }
-        val note = if (changed) "Restart the game to apply the changes." else "Mods are applied when the game starts. Tap a name for details."
+        val note = if (changed) t("xftl_mods_note_restart") else t("xftl_mods_note_default")
         for ((i, line) in textFont.wrapString(note, W - 40).take(2).withIndex()) {
             textFont.drawString(X + 20f, Y + H - 92f + i * lineHeight, line, DISABLED_TEXT)
         }
 
         val bottomY = Y + H - 48
         if (modImport != null) {
-            button(g, mouseX, mouseY, X + 20, bottomY, 160, 36, "ADD MOD", false) { addMod() }
-            button(g, mouseX, mouseY, X + W - 20 - 160 - 16 - 160, bottomY, 160, 36, "RESTART", changed) {
+            button(g, mouseX, mouseY, X + 20, bottomY, 160, 36, t("xftl_mods_add"), false) { addMod() }
+            button(
+                g, mouseX, mouseY, X + W - 20 - 160 - 16 - 160, bottomY, 160, 36,
+                t("xftl_mods_restart"), changed
+            ) {
                 modImport.restartGame()
             }
         }
-        button(g, mouseX, mouseY, X + W - 20 - 160, bottomY, 160, 36, "CLOSE", false) { close() }
+        button(g, mouseX, mouseY, X + W - 20 - 160, bottomY, 160, 36, t("xftl_mods_close"), false) { close() }
     }
 
     /** Draw a row's name, shortened with an ellipsis if it doesn't fit. */
@@ -181,8 +195,18 @@ class ModsPanel(
     }
 
     private fun showDetails(name: String, info: ModManager.Info?) {
-        val about = listOfNotNull(info?.author?.let { "by $it" }, info?.version?.let { "version $it" }, name)
-        showDetails(Details(info?.title ?: name, about.joinToString("  -  "), info?.description ?: "This mod has no description."))
+        val about = listOfNotNull(
+            info?.author?.let { t("xftl_mods_by_author", it) },
+            info?.version?.let { t("xftl_mods_version", it) },
+            name
+        )
+        showDetails(
+            Details(
+                info?.title ?: name,
+                about.joinToString("  -  "),
+                info?.description ?: t("xftl_mods_no_description")
+            )
+        )
     }
 
     private fun showDetails(newDetails: Details) {
@@ -210,14 +234,17 @@ class ModsPanel(
 
         val bottomY = Y + H - 48
         if (lines.size > visible) {
-            button(g, mouseX, mouseY, X + 20, bottomY, 100, 36, "UP", false, detailsFirstLine > 0) {
+            button(g, mouseX, mouseY, X + 20, bottomY, 100, 36, t("xftl_mods_up"), false, detailsFirstLine > 0) {
                 detailsFirstLine = (detailsFirstLine - visible).coerceAtLeast(0)
             }
-            button(g, mouseX, mouseY, X + 20 + 116, bottomY, 100, 36, "DOWN", false, detailsFirstLine + visible < lines.size) {
+            button(
+                g, mouseX, mouseY, X + 20 + 116, bottomY, 100, 36,
+                t("xftl_mods_down"), false, detailsFirstLine + visible < lines.size
+            ) {
                 detailsFirstLine += visible
             }
         }
-        button(g, mouseX, mouseY, X + W - 20 - 160, bottomY, 160, 36, "BACK", false) { details = null }
+        button(g, mouseX, mouseY, X + W - 20 - 160, bottomY, 160, 36, t("xftl_mods_back"), false) { details = null }
     }
 
     private fun button(
@@ -253,7 +280,7 @@ class ModsPanel(
     private fun addMod() {
         val import = modImport ?: return
         confirmDelete = null
-        setStatus("Pick a mod file...", false)
+        setStatus(t("xftl_mods_status_pick"), false)
         import.pickMod { name, file ->
             pending += {
                 if (name == null || file == null) {
@@ -262,11 +289,11 @@ class ModsPanel(
                     try {
                         val saved = ModManager.install(name, file)
                         changed = true
-                        setStatus("Installed $saved.", false)
+                        setStatus(t("xftl_mods_status_installed", saved), false)
                     } catch (e: ModManager.InvalidModException) {
-                        setStatus(e.message ?: "Not a mod file.", true)
+                        setStatus(e.message ?: t("xftl_mods_status_not_mod"), true)
                     } catch (e: Exception) {
-                        setStatus("Couldn't install the mod: ${e.message}", true)
+                        setStatus(t("xftl_mods_status_install_error", e.message ?: ""), true)
                     }
                     reload()
                     firstRow = (mods.size - rows).coerceAtLeast(0)
@@ -286,7 +313,7 @@ class ModsPanel(
         try {
             hit.action()
         } catch (e: Exception) {
-            setStatus("Error: ${e.message}", true)
+            setStatus(t("xftl_mods_status_error", e.message ?: ""), true)
         }
     }
 

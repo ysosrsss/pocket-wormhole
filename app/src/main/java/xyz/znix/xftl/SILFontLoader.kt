@@ -20,6 +20,13 @@ class SILFontLoader {
     private val unknownChar: Charinfo
     private val picture: Image
     private val renderer: BulkImageRenderer
+    private companion object {
+        /** Fractions of the normal size to try, largest first. */
+        val SCALE_STEPS = listOf(1f, 0.9f, 0.75f, 0.6f)
+
+        /** Pixels kept clear on each side when shrinking text to fit. */
+        const val FIT_PADDING = 6f
+    }
 
     /**
      * The vertical spacing between any two lines of text.
@@ -242,8 +249,30 @@ class SILFontLoader {
     }
 
     fun drawStringCentred(x: Float, y: Float, width: Float, text: String, col: Colour) {
-        val textX = x + (width - getWidth(text)) / 2
-        drawString(textX, y, text, col)
+        val originalScale = scale
+        val textWidth = getWidth(text)
+
+        // Leave some space at each edge, so shrunk text doesn't touch the box.
+        val fitWidth = width - 2 * FIT_PADDING
+
+        var newScale = originalScale
+        // Only shrink when it overflows. A width of 0 or less means the caller
+        // is centring on a point, so don't touch those.
+        if (width > 0f && textWidth > fitWidth) {
+            val fitScale = originalScale * fitWidth / textWidth
+            // Use the largest fixed step that fits, so each size stays crisp.
+            newScale = SCALE_STEPS
+                .map { originalScale * it }
+                .firstOrNull { it <= fitScale }
+                ?: (originalScale * SCALE_STEPS.last())
+        }
+        scale = newScale
+        try {
+            val textX = x + (width - getWidth(text)) / 2
+            drawString(textX, y, text, col)
+        } finally {
+            scale = originalScale
+        }
     }
 
     /**

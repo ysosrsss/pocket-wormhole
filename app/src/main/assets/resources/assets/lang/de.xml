@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FTL>
+    <!--
+    Custom XFTL strings.
+    All string IDs must be prefixed with 'xftl_' to make their origin obvious in code
+    Try to use vanilla strings where possible (eg for ok/cancel) as they're already translated.
+    -->
+
+    <text name="xftl_edit_ship">SCHIFF BEARBEITEN</text>
+    <text name="xftl_clear_edit_ship">ÄNDERUNGEN VERWERFEN</text>
+
+    <text name="xftl_select_datafile_title">FTL-Datendatei auswählen</text>
+    <text name="xftl_select_datafile_desc">
+        Project Wormhole verwendet die Original-Spieldateien, wofür eine Kopie des Originalspiels erforderlich ist.
+        Wenn du FTL über Steam oder den Epic Games Store installiert hast, sollte es automatisch erkannt werden.
+
+        Andernfalls starte FTL einmal, damit es ebenfalls automatisch erkannt wird.
+
+        Wenn nichts davon funktioniert, musst du den Pfad zu ftl.dat manuell angeben.
+        Trage dazu den vollständigen Betriebssystempfad zur Datei data/ftl.dat von FTL hier ein:
+        \1
+    </text>
+    <text name="xftl_select_datafile_not_found">Keine automatisch erkannten FTL-Installationen</text>
+    <text name="xftl_systems">SYSTEME</text>
+
+    <!-- Pause menu -->
+    <text name="xftl_dialog_ok">OK</text>
+    <text name="xftl_import_confirm">Spielstand importieren? Dadurch wird dein aktueller Durchlauf ersetzt.</text>
+    <text name="xftl_import_failed">Dieser Spielstand konnte nicht geladen werden. Er ist möglicherweise beschädigt oder wurde mit anderen Mods erstellt.</text>
+    <text name="xftl_escape_export_save">EXPORTIEREN</text>
+    <text name="xftl_escape_import_save">IMPORTIEREN</text>
+
+    <!-- Mod Menu -->
+    <text name="xftl_mods">MODS</text>
+    <text name="xftl_mods_empty">Keine Mods installiert. Tippe auf HINZUFÜGEN und wähle eine Slipstream-Mod-Datei (.ftl oder .zip) aus – zum Beispiel aus deinem Downloads-Ordner.</text>
+    <text name="xftl_mods_up">HOCH</text>
+    <text name="xftl_mods_down">RUNTER</text>
+    <text name="xftl_mods_back">ZURÜCK</text>
+    <text name="xftl_mods_note_restart">Starte das Spiel neu, um die Änderungen anzuwenden.</text>
+    <text name="xftl_mods_note_default">Mods werden beim Spielstart angewendet. Tippe für Details auf einen Namen.</text>
+    <text name="xftl_mods_by_author">von \1</text>
+    <text name="xftl_mods_version">Version \1</text>
+    <text name="xftl_mods_no_description">Dieser Mod hat keine Beschreibung.</text>
+    <text name="xftl_mods_status_pick">Mod-Datei auswählen...</text>
+    <text name="xftl_mods_status_installed">\1 installiert.</text>
+    <text name="xftl_mods_status_not_mod">Keine gültige Mod-Datei.</text>
+    <text name="xftl_mods_status_install_error">Mod konnte nicht installiert werden: \1</text>
+    <text name="xftl_mods_on">EIN</text>
+    <text name="xftl_mods_off">AUS</text>
+    <text name="xftl_mods_remove">LÖSCHEN</text>
+    <text name="xftl_mods_sure">SICHER?</text>
+    <text name="xftl_mods_add">HINZUFÜGEN</text>
+    <text name="xftl_mods_restart">NEUSTART</text>
+    <text name="xftl_mods_close">SCHLIESSEN</text>
+    <text name="xftl_mods_status_removed">\1 entfernt.</text>
+    <text name="xftl_mods_status_read_error">Mods-Ordner konnte nicht gelesen werden: \1</text>
+    <text name="xftl_mods_status_error">Fehler: \1</text>
+
+    <!-- Settings panel -->
+    <text name="xftl_settings_title">OPTIONEN</text>
+    <text name="xftl_settings_tab_sound">TON</text>
+    <text name="xftl_settings_tab_gameplay">GAMEPLAY</text>
+    <text name="xftl_settings_tab_language">SPRACHE</text>
+    <text name="xftl_settings_tab_saves">SPEICHERN</text>
+    <text name="xftl_settings_tab_app">APP</text>
+    <text name="xftl_settings_on">EIN</text>
+    <text name="xftl_settings_off">AUS</text>
+    <text name="xftl_settings_up">HOCH</text>
+    <text name="xftl_settings_down">RUNTER</text>
+    <text name="xftl_settings_back">ZURÜCK</text>
+    <text name="xftl_settings_close">SCHLIESSEN</text>
+    <text name="xftl_settings_sound_effects">Soundeffekte</text>
+    <text name="xftl_settings_music">Musik</text>
+    <text name="xftl_settings_touch_autopause">Auto-Pause bei Touch-Befehlen</text>
+    <text name="xftl_settings_touch_autopause_desc">Beim Zielen, Bewegen der Crew oder Anpassen der Energie pausieren.</text>
+    <text name="xftl_settings_keyboard">Tastatursteuerung</text>
+    <text name="xftl_settings_configure">KONFIGURIEREN</text>
+    <text name="xftl_settings_speed_button">Spielgeschwindigkeit-Taste</text>
+    <text name="xftl_settings_speed_button_desc">Geschwindigkeitsregler neben dem Optionsschlüssel anzeigen.</text>
+    <text name="xftl_settings_speed_max">Maximale Spielgeschwindigkeit</text>
+    <text name="xftl_settings_about_speed">TEMPO-INFO</text>
+    <text name="xftl_settings_speed_title">Spielgeschwindigkeit</text>
+    <text name="xftl_settings_speed_text">Wenn EIN, beschleunigt eine Taste neben dem Optionsschlüssel das gesamte Spiel: Kämpfe, Brände, Sauerstoff und Crew laufen gemeinsam schneller. Tippe darauf, um die Geschwindigkeiten bis zum hier gewählten Maximum durchzuschalten. Lange drücken kehrt zu 1x zurück.\n\nRoter Text bedeutet, dass dein Smartphone mit dieser Geschwindigkeit nicht mithalten kann. Verringere das Maximum, wenn dies häufig passiert.\n\nDiese optionale Funktion ist nicht Teil des originalen FTL. Sie ist standardmäßig AUS.</text>
+    <text name="xftl_settings_restart_apply">App neu starten, um Änderungen anzuwenden.</text>
+    <text name="xftl_settings_pc_saves">PC-Speicherordner</text>
+    <text name="xftl_settings_manage">VERWALTEN</text>
+    <text name="xftl_settings_set_up">EINRICHTEN</text>
+    <text name="xftl_settings_pc_saves_desc">Tausche deinen aktuellen Durchlauf über einen Ordner mit FTL auf dem PC aus. Syncthing überträgt die Datei zwischen deinen Geräten.</text>
+    <text name="xftl_settings_manual_saves_desc">Um einen Durchlauf manuell zu übertragen, nutze SPIELSTAND EXPORTIEREN / SPIELSTAND IMPORTIEREN im Pausenmenü. Für den Profil-Import und -Export öffne STATISTIK im Hauptmenü.</text>
+    <text name="xftl_settings_no_logs">Keine Protokolle gefunden.</text>
+    <text name="xftl_settings_saving_logs">\1 Protokolle werden gespeichert...</text>
+    <text name="xftl_settings_updates_title">Nach Updates suchen</text>
+    <text name="xftl_settings_updates_desc">Beim Start auf GitHub nach einer neuen Version suchen.</text>
+    <text name="xftl_settings_check_now">PRÜFEN</text>
+    <text name="xftl_settings_about_updates">ÜBER UPDATES</text>
+    <text name="xftl_settings_app_updates_title">App-Updates</text>
+    <text name="xftl_settings_updates_text">Wenn EIN, sucht Pocket Wormhole+ beim Start auf GitHub nach Updates.\n\nAktualisieren lädt eine Version herunter und öffnet das Android-Installationsprogramm. Android bittet dich möglicherweise, Installationen aus dieser App zuzulassen.\n\nJetzt nicht fragt beim nächsten Mal erneut. Diese Version überspringen wartet auf eine neuere Veröffentlichung. Spielstände und Einstellungen bleiben erhalten.\n\nDownloads werden anhand der Größe und Prüfsumme auf GitHub überprüft. PRÜFEN funktioniert auch bei ausgeschalteter automatischer Prüfung.</text>
+    <text name="xftl_settings_session_logs">Sitzungsprotokolle</text>
+    <text name="xftl_settings_send_log">LOG SENDEN</text>
+    <text name="xftl_settings_send_log_desc">Aktuelle Sitzungsprotokolle für einen Fehlerbericht in einer Datei speichern.</text>
+    <text name="xftl_settings_error">Fehler: \1</text>
+
+    <!-- Hotkeys -->
+    <text name="xftl_hotkeys_crew_group">CREW-VERWALTUNG</text>
+    <text name="xftl_hotkeys_system_power_group">SYSTEMENERGIE</text>
+    <text name="xftl_hotkeys_weapons_group">WAFFEN UND DROHNEN</text>
+    <text name="xftl_hotkeys_system_actions_group">SYSTEMAKTIONEN</text>
+    <text name="xftl_hotkeys_ui_group">SPIELSTEUERUNG</text>
+    <text name="xftl_hotkeys_dev_group">CHEATS UND MODDING</text>
+    <text name="xftl_hotkeys_default_tooltip">Standard: \1</text>
+    <text name="xftl_hotkeys_default_tooltip_none">Standard: keine</text>
+    <text name="xftl_hotkeys_conflicts_tooltip">Konflikt mit:</text>
+
+    <text name="xftl_hotkeys_console">Debug-Konsole</text>
+    <text name="xftl_hotkeys_frame_step">10 ms fortsetzen</text>
+    <text name="xftl_hotkeys_fast_forward">Vorspulen</text>
+
+    <!-- Overrides -->
+    <text name="hangar_advanced_title">Advanced-Edition-Inhalt</text>
+    <text name="advanced_off_button">AUS</text>
+</FTL>

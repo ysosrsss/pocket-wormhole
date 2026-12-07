@@ -29,7 +29,7 @@ class Translator {
         }
 
         // Put a when block here if/when our strings are translated.
-        parseEmbedded("assets/lang/en.xml", translations)
+        parseEmbedded("assets/lang/$lang.xml", translations)
     }
 
     /**

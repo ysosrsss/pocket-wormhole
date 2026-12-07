@@ -3,10 +3,11 @@ package xyz.znix.xftl.game
 import org.jdom2.Document
 import org.jdom2.Element
 import org.jdom2.JDOMException
-import org.jdom2.input.SAXBuilder
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+
+data class LanguageMap(val code: String, val label: String)
 
 /**
  * Represents the user's profile: achievements/ships/high scores/settings/etc.
@@ -48,6 +49,11 @@ class SaveProfile private constructor() {
     // a lot when the slider is being moved.
     var musicVolume: Float = 1f
     var soundVolume: Float = 1f
+    var language: String = "en"
+        set(value) {
+            field = value
+            markDirty()
+        }
 
     /**
      * Whether the first-run tip (how to open the in-game menu, issue #58)
@@ -261,6 +267,10 @@ class SaveProfile private constructor() {
         volumes.setAttribute("sfx", soundVolume.toString())
         volumes.setAttribute("music", musicVolume.toString())
 
+        val lang = Element("lang")
+        root.addContent(lang)
+        lang.setAttribute("language", language)
+
         if (firstRunTipShown)
             root.addContent(Element("firstRunTipShown"))
 
@@ -331,6 +341,8 @@ class SaveProfile private constructor() {
             soundVolume = volumes.getAttributeValue("sfx").toFloat()
             musicVolume = volumes.getAttributeValue("music").toFloat()
         }
+
+        root.getChild("lang")?.getAttributeValue("language")?.let { language = it }
 
         firstRunTipShown = root.getChild("firstRunTipShown") != null
         advancedEdition = root.getChild("advancedEditionOff") == null

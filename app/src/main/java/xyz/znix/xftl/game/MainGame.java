@@ -265,7 +265,7 @@ public class MainGame implements Game {
     public InGameState.GameContent getGameContent(boolean advancedEdition) {
         if (content.enableAdvancedEdition != advancedEdition) {
             content.freeResources();
-            content = new InGameState.GameContent(datafile, advancedEdition);
+            content = new InGameState.GameContent(datafile, advancedEdition, profile.getLanguage());
         }
         return content;
     }
@@ -632,7 +632,7 @@ public class MainGame implements Game {
 
         // Load the game content immediately - this will work until
         // we support mods or turning Advanced Edition on or off.
-        content = new InGameState.GameContent(datafile, true);
+        content = new InGameState.GameContent(datafile, true, profile.getLanguage());
 
         return true;
     }

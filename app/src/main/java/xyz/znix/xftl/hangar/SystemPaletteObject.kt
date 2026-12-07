@@ -24,7 +24,7 @@ class SystemPaletteObject(val editor: ShipEditor) : UIObject {
         updateSystems()
 
         val y = editor.editorHeight - height - 10
-        val title = "SYSTEMS"
+        val title = editor.state.translator["xftl_systems"]
         editor.state.windowRenderer.renderWithTitleTab(g, editor.titleTab, editor.titleFont, x, y, width, height, title)
 
         val maxColumns = 6

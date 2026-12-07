@@ -43,7 +43,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     val screenSize = Point(0, 0)
 
     val blueprints: BlueprintManager = BlueprintManager(datafile, true)
-    val translator: Translator = Translator(datafile, "en")
+    val translator: Translator = Translator(datafile, main.profile.language)
     val animations: Animations = Animations(datafile)
 
     val roomImageMeta: RoomImageMeta = RoomImageMeta.loadFromResource()
@@ -354,10 +354,18 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         return missingImage
     }
 
+    private fun findImageFile(path: String): FTLFile? {
+        val lang = main.profile.language
+        if (lang != "en" && path.startsWith("img/")) {
+            datafile.getOrNull("img/loc-$lang/" + path.removePrefix("img/"))?.let { return it }
+        }
+        return datafile.getOrNull(path)
+    }
+
     fun getImgOrNull(path: String): Image? {
         images[path]?.let { return it }
 
-        val file = datafile.getOrNull(path) ?: return null
+        val file = findImageFile(path) ?: return null
         val img = datafile.readImage(resourceContext, file)
         images[path] = img
         return img

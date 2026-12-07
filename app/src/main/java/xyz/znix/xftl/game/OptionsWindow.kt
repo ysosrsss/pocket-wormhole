@@ -13,6 +13,7 @@ class OptionsWindow(game: InGameState, close: () -> Unit) : Window() {
         fonts.title, fonts.text, fonts.button,
         game.mainGame.profile,
         if (PlatformSpecific.INSTANCE.isTouchUi) null else ({ game.shipUI.showKeybindWindow() }),
+        game.translator,
         close
     )
     private var mouseX = 0

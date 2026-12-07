@@ -2,6 +2,7 @@ package xyz.znix.xftl.game
 
 import xyz.znix.xftl.Constants
 import xyz.znix.xftl.SILFontLoader
+import xyz.znix.xftl.Translator
 import xyz.znix.xftl.f
 import xyz.znix.xftl.rendering.Colour
 import xyz.znix.xftl.rendering.Graphics
@@ -16,20 +17,45 @@ class SettingsPanel(
     private val buttonFont: SILFontLoader,
     private val profile: SaveProfile,
     private val keybinds: (() -> Unit)? = null,
+    private val translator: Translator,
     private val close: () -> Unit
 ) {
-    private enum class Tab(val label: String) {
-        SOUND("SOUND"), GAMEPLAY("GAMEPLAY"), SAVES("SAVES"), APP("APP")
+    private enum class Tab(val key: String) {
+        SOUND("xftl_settings_tab_sound"),
+        GAMEPLAY("xftl_settings_tab_gameplay"),
+        LANG("xftl_settings_tab_language"),
+        SAVES("xftl_settings_tab_saves"),
+        APP("xftl_settings_tab_app")
     }
     private class Hit(val x: Int, val y: Int, val w: Int, val h: Int, val draggable: Boolean = false, val action: (Int) -> Unit)
-    private val hits = ArrayList<Hit>()
-
-    private var draggingSlider: String? = null
+    private val hits = ArrayList<Hit>() // List of clickable UI elements
+    private var dragging: ((Int) -> Unit)? = null // Volume slider being interacted with
     private var tab = Tab.SOUND
     private var details: Pair<String, String>? = null
     private var firstLine = 0
     private var status: String? = null
     private val lineHeight = (textFont.lineSpacing * textFont.scale).roundToInt() + 2
+
+    // Language names stay in their own language, so they aren't translated.
+    private val LANGUAGES = listOf(
+        LanguageMap("en", "English"),
+        LanguageMap("de", "Deutsch"),
+        LanguageMap("es", "Español"),
+        LanguageMap("fr", "Français"),
+        LanguageMap("it", "Italiano"),
+        LanguageMap("pl", "Polski"),
+        LanguageMap("pt", "Português"),
+        LanguageMap("ru", "Русский"),
+    )
+    // Missing font
+    //        LanguageMap("ja", "Japanese"),
+    //        LanguageMap("zh", "Chinese"),
+
+    /** Look up a translated string. */
+    private fun t(key: String): String = translator[key]
+
+    /** Look up a translated string with one argument, substituted for `\1` in the XML. */
+    private fun t(key: String, arg: String): String = translator[key].replace("\\1", arg)
 
     fun draw(g: Graphics, mouseX: Int, mouseY: Int) {
         hits.clear()
@@ -43,85 +69,104 @@ class SettingsPanel(
             drawDetails(g, mouseX, mouseY, it)
             return
         }
-        titleFont.drawString(X + 24f, Y + 35f, "OPTIONS", Constants.SECTOR_CUTOUT_TEXT)
+        titleFont.drawString(X + 24f, Y + 35f, t("xftl_settings_title"), Constants.SECTOR_CUTOUT_TEXT)
+        //X + 24 + i * 190, Y + 55,
         for ((i, item) in Tab.values().withIndex()) {
-            button(g, mouseX, mouseY, X + 24 + i * 190, Y + 55, 182, 38, item.label, tab == item) {
+            button(g, mouseX, mouseY, X + 24 + i * 150, Y + 55, 150, 38, t(item.key), tab == item) {
                 tab = item
                 status = null
             }
         }
         when (tab) {
             Tab.SOUND -> {
-                volume(g, mouseX, mouseY, CONTENT_Y, "Sound effects", profile.soundVolume) {
+                volume(g, mouseX, mouseY, CONTENT_Y, t("xftl_settings_sound_effects"), profile.soundVolume) {
                     profile.soundVolume = it
                     profile.markDirty()
                 }
-                volume(g, mouseX, mouseY, CONTENT_Y + 88, "Music", profile.musicVolume) {
+                volume(g, mouseX, mouseY, CONTENT_Y + 88, t("xftl_settings_music"), profile.musicVolume) {
                     profile.musicVolume = it
                     profile.markDirty()
                 }
-                paragraph("Tap a volume bar to adjust the level.", CONTENT_Y + 194)
             }
             Tab.GAMEPLAY -> {
                 if (PlatformSpecific.INSTANCE.isTouchUi) {
-                    label("Touch command auto-pause", CONTENT_Y)
+                    label(t("xftl_settings_touch_autopause"), CONTENT_Y)
                     toggle(g, mouseX, mouseY, CONTENT_Y - 24, profile.touchAutoPause) {
                         profile.touchAutoPause = !profile.touchAutoPause
                     }
-                    paragraph("Pause while aiming, moving crew or adjusting power.", CONTENT_Y + 32)
+                    paragraph(t("xftl_settings_touch_autopause_desc"), CONTENT_Y + 32)
                 } else if (keybinds != null) {
-                    label("Keyboard controls", CONTENT_Y)
-                    button(g, mouseX, mouseY, RIGHT - 200, CONTENT_Y - 24, 200, 36, "CONFIGURE") { keybinds.invoke() }
+                    label(t("xftl_settings_keyboard"), CONTENT_Y)
+                    button(g, mouseX, mouseY, RIGHT - 200, CONTENT_Y - 24, 200, 36, t("xftl_settings_configure")) {
+                        keybinds.invoke()
+                    }
                 }
                 val y = CONTENT_Y + 120
-                label("Game speed button", y)
+                label(t("xftl_settings_speed_button"), y)
                 toggle(g, mouseX, mouseY, y - 24, profile.gameSpeedButton) {
                     profile.gameSpeedButton = !profile.gameSpeedButton
                 }
-                paragraph("Show the speed control beside the options wrench.", y + 32)
-                label("Maximum game speed", y + 90)
+                paragraph(t("xftl_settings_speed_button_desc"), y + 32)
+                label(t("xftl_settings_speed_max"), y + 90)
                 button(g, mouseX, mouseY, RIGHT - 110, y + 66, 110, 36, "${profile.gameSpeedMax}x",
                     enabled = profile.gameSpeedButton) {
                     val limits = MainGame.GAME_SPEED_LIMITS
                     val i = limits.indexOf(profile.gameSpeedMax)
                     profile.gameSpeedMax = limits[(i + 1) % limits.size]
                 }
-                button(g, mouseX, mouseY, X + 24, y + 125, 200, 34, "ABOUT SPEED") {
-                    showDetails("Game speed", SPEED_DESCRIPTION)
+                button(g, mouseX, mouseY, X + 24, y + 125, 200, 34, t("xftl_settings_about_speed")) {
+                    showDetails(t("xftl_settings_speed_title"), t("xftl_settings_speed_text"))
+                }
+            }
+            Tab.LANG -> {
+                for ((i, lang) in LANGUAGES.withIndex()) {
+                    val col = i % 2
+                    val row = i / 2
+                    button(g, mouseX, mouseY,
+                        X + 24 + col * 380, CONTENT_Y - 24 + row * 46, 360, 38,
+                        lang.label, selected = profile.language == lang.code) {
+                        profile.language = lang.code
+                        profile.markDirty()
+                        status = t("xftl_settings_restart_apply")
+                    }
                 }
             }
             Tab.SAVES -> {
                 val sync = PlatformSpecific.INSTANCE.saveSync
                 if (sync != null) {
-                    label("PC save folder", CONTENT_Y)
+                    label(t("xftl_settings_pc_saves"), CONTENT_Y)
                     button(g, mouseX, mouseY, RIGHT - 150, CONTENT_Y - 24, 150, 36,
-                        if (sync.enabled) "MANAGE" else "SET UP") { sync.showSettings() }
-                    paragraph("Exchange your current run with FTL on a PC through a folder. " +
-                        "Syncthing transfers the file between your devices.", CONTENT_Y + 40)
+                        if (sync.enabled) t("xftl_settings_manage") else t("xftl_settings_set_up")) {
+                        sync.showSettings()
+                    }
+                    paragraph(t("xftl_settings_pc_saves_desc"), CONTENT_Y + 40)
                 }
-                paragraph("To move a run manually, use EXPORT SAVE / IMPORT SAVE in the pause menu. " +
-                    "For profile import and export, open STATS on the main menu.", CONTENT_Y + 160)
+                paragraph(t("xftl_settings_manual_saves_desc"), CONTENT_Y + 160)
             }
             Tab.APP -> {
                 val updates = PlatformSpecific.INSTANCE.updates
                 if (updates != null) {
-                    label("Look for updates", CONTENT_Y)
+                    label(t("xftl_settings_updates_title"), CONTENT_Y)
                     toggle(g, mouseX, mouseY, CONTENT_Y - 24, updates.enabled) { updates.enabled = !updates.enabled }
-                    paragraph("Check GitHub for a new release at startup.", CONTENT_Y + 32)
-                    button(g, mouseX, mouseY, X + 24, CONTENT_Y + 62, 180, 36, "CHECK NOW") { updates.checkNow() }
-                    button(g, mouseX, mouseY, X + 216, CONTENT_Y + 62, 250, 36, "ABOUT UPDATES") {
-                        showDetails("App updates", UPDATES_DESCRIPTION)
+                    paragraph(t("xftl_settings_updates_desc"), CONTENT_Y + 32)
+                    button(g, mouseX, mouseY, X + 24, CONTENT_Y + 62, 180, 36, t("xftl_settings_check_now")) {
+                        updates.checkNow()
+                    }
+                    button(g, mouseX, mouseY, X + 216, CONTENT_Y + 62, 250, 36, t("xftl_settings_about_updates")) {
+                        showDetails(t("xftl_settings_app_updates_title"), t("xftl_settings_updates_text"))
                     }
                 }
                 if (PlatformSpecific.INSTANCE.saveTransfer != null) {
-                    label("Session logs", CONTENT_Y + 172)
-                    button(g, mouseX, mouseY, RIGHT - 180, CONTENT_Y + 148, 180, 36, "SEND LOG") { exportLogs() }
-                    paragraph("Save recent session logs to a file for a bug report.", CONTENT_Y + 204)
+                    label(t("xftl_settings_session_logs"), CONTENT_Y + 172)
+                    button(g, mouseX, mouseY, RIGHT - 180, CONTENT_Y + 148, 180, 36, t("xftl_settings_send_log")) {
+                        exportLogs()
+                    }
+                    paragraph(t("xftl_settings_send_log_desc"), CONTENT_Y + 204)
                 }
             }
         }
         status?.let { paragraph(it, Y + H - 78) }
-        button(g, mouseX, mouseY, RIGHT - 150, Y + H - 50, 150, 34, "CLOSE") { escapePressed() }
+        button(g, mouseX, mouseY, RIGHT - 150, Y + H - 50, 150, 34, t("xftl_settings_close")) { escapePressed() }
     }
 
     private fun label(text: String, y: Int) {
@@ -150,7 +195,8 @@ class SettingsPanel(
     }
 
     private fun toggle(g: Graphics, mouseX: Int, mouseY: Int, y: Int, on: Boolean, action: () -> Unit) {
-        button(g, mouseX, mouseY, RIGHT - 110, y, 110, 36, if (on) "ON" else "OFF", on, action = action)
+        button(g, mouseX, mouseY, RIGHT - 110, y, 110, 36,
+            if (on) t("xftl_settings_on") else t("xftl_settings_off"), on, action = action)
     }
 
     private fun button(
@@ -193,14 +239,15 @@ class SettingsPanel(
             textFont.drawString(X + 24f, firstBaseline.f + i * lineHeight, line, Constants.SECTOR_CUTOUT_TEXT)
         }
         if (lines.size > visible) {
-            button(g, mouseX, mouseY, X + 24, Y + H - 50, 100, 34, "UP", enabled = firstLine > 0) {
+            button(g, mouseX, mouseY, X + 24, Y + H - 50, 100, 34, t("xftl_settings_up"), enabled = firstLine > 0) {
                 firstLine = (firstLine - visible).coerceAtLeast(0)
             }
-            button(g, mouseX, mouseY, X + 136, Y + H - 50, 100, 34, "DOWN", enabled = firstLine + visible < lines.size) {
+            button(g, mouseX, mouseY, X + 136, Y + H - 50, 100, 34, t("xftl_settings_down"),
+                enabled = firstLine + visible < lines.size) {
                 firstLine += visible
             }
         }
-        button(g, mouseX, mouseY, RIGHT - 150, Y + H - 50, 150, 34, "BACK") { escapePressed() }
+        button(g, mouseX, mouseY, RIGHT - 150, Y + H - 50, 150, 34, t("xftl_settings_back")) { escapePressed() }
     }
 
     private fun exportLogs() {
@@ -208,7 +255,7 @@ class SettingsPanel(
         val logs = java.io.File(AndroidPlatform.baseDir.toString())
             .listFiles { f -> f.name.startsWith("log-session-") }?.sortedBy { it.name }?.takeLast(3) ?: emptyList()
         if (logs.isEmpty()) {
-            status = "No logs found."
+            status = t("xftl_settings_no_logs")
             return
         }
         val out = StringBuilder()
@@ -218,7 +265,7 @@ class SettingsPanel(
             out.append(text.takeLast(300_000)).append('\n')
         }
         transfer.exportFile(out.toString().toByteArray(), "pw-test-logs.txt")
-        status = "Saving ${logs.size} logs..."
+        status = t("xftl_settings_saving_logs", logs.size.toString())
     }
 
     fun mouseClicked(x: Int, y: Int) {
@@ -228,12 +275,12 @@ class SettingsPanel(
             // A tab / detail / close may have replaced the screen. Discard its old hit areas.
             hits.clear()
         } catch (e: Exception) {
-            status = "Error: ${e.message}"
+            status = t("xftl_settings_error", e.message ?: "")
         }
     }
 
     // Volume slider functionality
-    private var dragging: ((Int) -> Unit)? = null
+
 
     fun mousePressed(x: Int, y: Int) {
         val hit = hits.firstOrNull { x in it.x until it.x + it.w && y in it.y until it.y + it.h } ?: return
@@ -258,17 +305,5 @@ class SettingsPanel(
         private val BACKGROUND = Colour(32, 46, 51, 250)
         private val HOVER = Colour(55, 78, 86, 255)
         private val MUTED = Colour(205, 216, 212)
-        private const val SPEED_DESCRIPTION =
-            "When ON, a button beside the options wrench speeds up the whole game: combat, fires, oxygen " +
-                "and crew run faster together. Tap it to cycle speeds up to the maximum chosen here. " +
-                "Long-press it to return to 1x.\n\n" +
-                "Red text means your phone cannot keep up with that speed. Lower the maximum if this happens often.\n\n" +
-                "This optional feature is not part of vanilla FTL. It is OFF by default."
-        private const val UPDATES_DESCRIPTION =
-            "When ON, Pocket Wormhole+ checks GitHub for updates at startup.\n\n" +
-                "Update downloads a release and opens Android's installer. Android may ask you to allow " +
-                "installation from this app.\n\n" +
-                "Not now asks next time. Skip this version waits for a newer release. Saves and settings are kept.\n\n" +
-                "Downloads are checked against GitHub's size and checksum. CHECK NOW also works with automatic checks OFF."
     }
 }

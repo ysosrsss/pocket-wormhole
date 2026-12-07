@@ -58,7 +58,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
         widgetTree.byId["export_label"]?.isVisible = exportVisible
         widgetTree.byId["import_save"]?.isVisible = transfer != null
         widgetTree.byId["import_label"]?.isVisible = transfer != null
-        (widgetTree.byId["import_label"] as? Label)?.text = "IMPORT SAVE"
+        (widgetTree.byId["import_label"] as? Label)?.text = game.translator["xftl_escape_import_save"]
 
         // Set the difficulty label
         val difficultyLabel = widgetTree.byId["difficulty"] as Label
@@ -202,7 +202,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
         label.text = label.font.wrapString(message, DIALOG_TEXT_WIDTH).joinToString("\n")
         if (onConfirm == null) {
             widget.byId["yes"]?.isVisible = false
-            (widget.byId["no_label"] as Label).text = "OK"
+            (widget.byId["no_label"] as Label).text = game.translator["xftl_dialog_ok"]
         }
         widget.root.updateSizes()
         widget.root.expandToParent(ConstPoint.ZERO)
@@ -241,7 +241,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     }
 
     private fun importSaveClicked() {
-        showDialog("Import a save? It replaces the run you're playing now.", this::pickSaveToImport)
+        showDialog(game.translator["xftl_import_confirm"], this::pickSaveToImport)
     }
 
     private fun pickSaveToImport() {
@@ -262,7 +262,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
         if (!game.mainGame.continueVanillaSave()) {
             if (previous != null) java.nio.file.Files.write(path, previous)
             else java.nio.file.Files.delete(path)
-            showDialog("Couldn't load that save. It may be damaged, or made with different mods.", null)
+            showDialog(game.translator["xftl_import_failed"], null)
         }
     }
 
