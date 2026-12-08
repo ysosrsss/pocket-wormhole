@@ -1618,7 +1618,18 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
         // Draw the subsystems label
         val label = game.translator["subsystems_label"]
-        font.drawString(boxX + 7f, boxY + 23f, label, UI_TEXT_COLOUR_1)
+        val maxWidth = 150
+        if (font.getWidth(label) > maxWidth) {
+            val old = font.scale
+            font.scale = 1.75f
+            try {
+                font.drawString(boxX + 7f, boxY + 23f, label, UI_TEXT_COLOUR_1)
+            } finally {
+                font.scale = old
+            }
+        } else {
+            font.drawString(boxX + 7f, boxY + 23f, label, UI_TEXT_COLOUR_1)
+        }
 
         // Add all the system buttons
         if (!updatingButtons) {

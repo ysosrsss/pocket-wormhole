@@ -19,6 +19,7 @@ import xyz.znix.xftl.ui.UIProvider
 import xyz.znix.xftl.ui.Widget
 import xyz.znix.xftl.ui.WidgetContainer
 import xyz.znix.xftl.sys.XftlResources
+import xyz.znix.xftl.Translator
 
 /**
  * The game's title screen, shown when the game opens (issue #2).
@@ -45,6 +46,9 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
 
     private var mouseX = 0
     private var mouseY = 0
+    private val translator: Translator by lazy {
+        Translator(datafile, main.profile.language)
+    }
 
     private var musicStarted = false
 
@@ -149,7 +153,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
     // of the user's reach).
     private fun drawModsButton(g: Graphics) {
         val hovering = modsPanel == null && settingsPanel == null && profilePanel == null &&
-            confirmNewGame == null && isOverModsButton(mouseX, mouseY)
+                confirmNewGame == null && isOverModsButton(mouseX, mouseY)
         g.colour = Constants.SECTOR_CUTOUT_TEXT
         Buttons.drawRounded(g, MODS_X, MODS_Y, MODS_W, MODS_H, 4)
         g.colour = if (hovering) MODS_HOVER_FILL else MODS_FILL
@@ -176,15 +180,16 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
 
     /** Only installed mod files belong in the MODS count. */
     private fun modsButtonLabel(): String {
+        val label = translator["xftl_mods"]
         val enabled = enabledModFiles
-        return if (enabled == 0) "MODS" else "MODS ($enabled)"
+        return if (enabled == 0) label else "$label ($enabled)"
     }
 
     private fun getFont(name: String): SILFontLoader =
         SILFontLoader(resourceContext, datafile, datafile["fonts/$name.font"])
 
     private fun openModsPanel() {
-        modsPanel = ModsPanel(panelFonts.title, panelFonts.text, panelFonts.button) {
+        modsPanel = ModsPanel(panelFonts.title, panelFonts.text, panelFonts.button, translator) {
             modsPanel = null
         }
     }
@@ -279,7 +284,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
 
     private fun openSettingsPanel() {
         settingsPanel = SettingsPanel(
-            panelFonts.title, panelFonts.text, panelFonts.button, main.profile
+            panelFonts.title, panelFonts.text, panelFonts.button, main.profile, translator = translator
         ) { settingsPanel = null }
     }
 
@@ -303,9 +308,18 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
     private fun makeButton(name: String, y: Int, action: (() -> Unit)? = null): MenuButton {
         // The buttons are right-aligned, like vanilla. Vanilla draws the
         // 'on' image normally, 'select2' when hovered, and 'off' greyed out.
-        val image = getImg("img/main_menus/${name}_${if (action != null) "on" else "off"}.png")
+        val langCode = main.profile.language
+
+        fun localisedImg(file: String): Image {
+            // Different languages use different images
+            val localised = "img/loc-$langCode/main_menus/$file"
+            return if (langCode != "en" && datafile.getOrNull(localised) != null) getImg(localised)
+            else getImg("img/main_menus/$file")
+        }
+
+        val image = localisedImg("${name}_${if (action != null) "on" else "off"}.png")
         val x = buttonsRightX - image.width
-        val hovered = getImg("img/main_menus/${name}_select2.png")
+        val hovered = localisedImg("${name}_select2.png")
         return MenuButton(image, hovered, x, y, action)
     }
 
