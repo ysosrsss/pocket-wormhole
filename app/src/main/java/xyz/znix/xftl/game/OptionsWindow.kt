@@ -26,10 +26,18 @@ class OptionsWindow(game: InGameState, close: () -> Unit) : Window() {
     override fun updateUI(x: Int, y: Int) {
         mouseX = x
         mouseY = y
+        panel.mouseDragged(x)
     }
 
     override fun mouseClick(button: Int, x: Int, y: Int) {
-        if (button == Input.MOUSE_LEFT_BUTTON) panel.mouseClicked(x, y)
+        if (button != Input.MOUSE_LEFT_BUTTON) return
+        panel.mousePressed(x, y)       // For the slider
+        panel.mouseClicked(x, y)
+    }
+
+    override fun mouseReleased(button: Int, x: Int, y: Int) {
+        if (button != Input.MOUSE_LEFT_BUTTON) return
+        panel.mouseReleased()          // a slider stops dragging
     }
 
     override fun escapePressed() = panel.escapePressed()
