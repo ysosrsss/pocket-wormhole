@@ -62,6 +62,20 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
     private var selectWeaponClickEvent: RoomClickListener? = null
     private var targetingSelectedWeapon: Int? = null
 
+    private val deferredText = ArrayList<DeferredText>()
+    private val deferredFonts = HashMap<String, SILFontLoader>()
+    private fun deferredFont(name: String, scale: Int) =
+        deferredFonts.getOrPut("$name@$scale") { game.getFont(name, scale.f) }
+
+    /** WEAPONS / DRONES labels: bar space to whole screen pixels. */
+    private fun queueBarLabel(x: Float, y: Float, text: String, colour: Colour) {
+        val (sx, sy) = barToScreen(x.roundToInt(), y.roundToInt())
+        deferredText += DeferredText(
+            sx.f, sy.f, 0f, text, colour, "HL2",
+            (2f * systemsBarScale + 0.01f).toInt().coerceAtLeast(2)
+        )
+    }
+
     /**
      * Touch disarm-on-empty-tap: true when the most recent [mouseClick]
      * press was consumed by a UI element (windows, weapon/drone/system
@@ -546,7 +560,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
         var nextPos = ConstPoint(startX, 29)
 
-        val jump = Buttons.JumpButton(nextPos, ship, game) {
+        val jump = Buttons.JumpButton(nextPos, ship, game, deferredText) {
             openJumpMap()
         }.apply { renderScale = buttonScale }
         nextPos += ConstPoint(step(74, 27), 0)
@@ -1263,6 +1277,23 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             button.draw(g)
             g.popTransform()
         }
+
+        for (t in deferredText) {
+            var scale = t.fontScale
+            var f = deferredFont(t.fontName, scale)
+            if (t.width > 0f) {
+                // Too wide for its box: drop a whole font size at a time, never a fraction.
+                while (scale > 1 && f.getWidth(t.text) > t.width - 6f) {
+                    scale--
+                    f = deferredFont(t.fontName, scale)
+                }
+                val x = t.x + (t.width - f.getWidth(t.text)) / 2f
+                f.drawString(x.roundToInt().f, t.y, t.text, t.colour)
+            } else {
+                f.drawString(t.x, t.y, t.text, t.colour)
+            }
+        }
+        deferredText.clear()
 
         // Draw the floating numbers that show a change in a resource
         for (anim in resourceDeltaAnimations) {
@@ -2390,14 +2421,43 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         // slot's second row, so they poke above the slots' top border into
         // the gap under the frame's top edge - which is only ~7px tall and
         // can't fit them (their top rows land on the frame's top edge
-        // band). Stretch the frame art upwards, anchored at the bottom:
+        // band). Make the frame taller upwards, anchored at the bottom:
         // the bottom edge, label and slots keep their vanilla positions
         // and only the top border moves up, making that gap roomy.
-        val extraTop = 8
-        frameImg.draw(x.f, (weaponBoxY - extraTop).f, frameImg.width.f, (frameImg.height + extraTop).f)
+        //
+        // The art is drawn in three pieces rather than stretched as a whole,
+        // which would shift the label tab and blur everything: the glow and
+        // the 3px top bar (the rows above splitRow) move up by extraTop, one
+        // plain row under the bar is stretched to fill the new space, and the
+        // rest is drawn 1:1 in its vanilla place.
+        val extraTop = 6
+        val splitRow = 15f // WEAPON_BOX_GLOW (12) + the 3px top bar
+        val w = frameImg.width.f
+        val h = frameImg.height.f
+        val top = weaponBoxY.f
+
+        // Glow and top bar, moved up.
+        frameImg.draw(
+            x.f, top - extraTop, x + w, top - extraTop + splitRow,
+            0f, 0f, w, splitRow
+        )
+        // The first plain row under the bar, stretched over the extra space.
+        frameImg.draw(
+            x.f, top - extraTop + splitRow, x + w, top + splitRow,
+            0f, splitRow, w, splitRow + 1f
+        )
+        // Everything else at its normal size and vanilla position.
+        frameImg.draw(
+            x.f, top + splitRow, x + w, top + h,
+            0f, splitRow, w, h
+        )
 
         val textX = x + 18
         val textY = weaponBoxY + 61
+
+        // The plate sits slightly up and left of the text, to match the box art.
+        val plateX = textX - 1
+        val plateY = textY - 2
 
         // Draw the 'weapons' or 'drones' label
         val name = game.translator[label]
@@ -2406,14 +2466,14 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
         // Stretch part of the label to cover the width of the text
         img.draw(
-            textX.f, textY.f, textX + textWidth - 13f, textY + img.height.f,
+            plateX.f, plateY.f, plateX + textWidth - 13f, plateY + img.height.f,
             0f, 0f, 3f, img.height.f
         )
 
         // Draw the 'ramp' at the end of the label.
-        img.draw((textX + textWidth - 13).f, textY.f)
+        img.draw((plateX + textWidth - 13).f, plateY.f)
 
-        font.drawString(textX + 1f, textY + 15f, name, UI_TEXT_COLOUR_1)
+        queueBarLabel(textX + 1f, textY + 15f, name, UI_TEXT_COLOUR_1)
     }
 
     fun updateUI(x: Int, y: Int, playerShipPosition: IPoint) {
@@ -3021,11 +3081,15 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             // Same stretched label plate + font as the 'WEAPONS' label.
             val img = game.getImg("img/box_weapons_bottom_label.png")
             img.draw(
-                pos.x.f, pos.y.f, pos.x + textWidth - 13f, pos.y + img.height.f,
+                pos.x - 1f, pos.y - 2f, pos.x - 1 + textWidth - 13f, pos.y - 2 + img.height.f,
                 0f, 0f, 3f, img.height.f
             )
-            img.draw(pos.x + textWidth - 13f, pos.y.f)
-            font.drawString(pos.x + 1f, pos.y + 15f, "AUTOFIRE", textColour)
+            img.draw(pos.x - 1 + textWidth - 13f, pos.y - 2f)
+            val s = renderScale
+            deferredText += DeferredText(
+                (pos.x + s).roundToInt().f, (pos.y + 15f * s).roundToInt().f, 0f,
+                "AUTOFIRE", textColour, "HL2", (2f * s + 0.01f).toInt().coerceAtLeast(2)
+            )
 
             if (hovered)
                 g.tooltip = tooltip
@@ -3422,3 +3486,13 @@ internal fun canOpenJumpMap(ship: Ship, game: InGameState): Boolean {
 
     return !game.isJumpAnimationPlaying()
 }
+
+/**
+ * Text drawn after the scaled UI sections, at whole screen pixels in a
+ * whole-number font size so it stays crisp. A [width] above 0 centres the text in it.
+ */
+class DeferredText(
+    val x: Float, val y: Float, val width: Float,
+    val text: String, val colour: Colour,
+    val fontName: String, val fontScale: Int
+)

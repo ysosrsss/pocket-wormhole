@@ -206,12 +206,24 @@ object Buttons {
         }
     }
 
-    class JumpButton(pos: IPoint, val ship: Ship, game: InGameState, private val callback: () -> Unit) :
-        Button(game, pos, ConstPoint(74, 29)) {
+    class JumpButton(
+        pos: IPoint, val ship: Ship, game: InGameState,
+        private val deferred: MutableList<DeferredText>,
+        private val callback: () -> Unit
+    ) : Button(game, pos, ConstPoint(74, 29)) {
 
-        private val font = game.getFont("HL2", 2f)
-        private val labelFont = game.getFont("HL1", 1f)
-        private val jumpStatusFont = game.getFont("HL2", 1f)
+        /**
+         * Queue text centred over the button's 84px label strip. The button is drawn
+         * scaled about [pos], so the text is placed at whole screen pixels and drawn
+         * later in a whole-number font size - see [DeferredText].
+         */
+        private fun deferCentred(offsetY: Float, text: String, colour: Colour, fontName: String, baseScale: Float) {
+            val s = renderScale
+            deferred += DeferredText(
+                pos.x.f, (pos.y + offsetY * s).roundToInt().f, 84f * s,
+                text, colour, fontName, (baseScale * s + 0.01f).toInt().coerceAtLeast(1)
+            )
+        }
 
         private val outOfFuel: Boolean get() = ship.fuelCount == 0 && game.getEnemyOf(ship) != null
         override val disabled: Boolean get() = !ship.isFtlReady || !ship.canChargeFTL || outOfFuel
@@ -290,7 +302,7 @@ object Buttons {
                 drawRounded(g, pos.x + 5, pos.y + 6, size.x, size.y, 3)
 
                 val jumpText = game.translator["button_jump"]
-                font.drawStringCentred(pos.x.f, pos.y + 26f, 84f, jumpText, Constants.JUMP_DISABLED_TEXT)
+                deferCentred(26f, jumpText, Constants.JUMP_DISABLED_TEXT, "HL2", 2.4f)
 
                 g.colour = Constants.JUMP_DISABLED_TEXT
                 g.fillRect(pos.x + 7, pos.y + 19, 70, 2)
@@ -304,7 +316,7 @@ object Buttons {
                     else -> Constants.JUMP_READY_TEXT
                 }
                 val jumpText = game.translator["button_jump"]
-                font.drawStringCentred(pos.x.f, pos.y + 26f, 84f, jumpText, textColour)
+                deferCentred(26f, jumpText, textColour, "HL2", 2.4f)
             } else {
                 val suffix = if (canCharge) "" else "_off"
                 val width = (ship.ftlChargeProgress * 74).toInt().coerceAtMost(74)
@@ -312,22 +324,14 @@ object Buttons {
             }
 
             // Draw the 'FTL Drive' label
-            labelFont.drawStringCentred(
-                pos.x.f, pos.y - 3f, 84f,
-                game.translator["ftl_drive"],
-                Constants.SECTOR_CUTOUT_TEXT
-            )
+            deferCentred(-3f, game.translator["ftl_drive"], Constants.SECTOR_CUTOUT_TEXT, "HL1", 1f)
 
             // Draw the jump status text below the 'FTL Drive' button
             if (canCharge || ship.isFtlReady) {
                 val statusText = if (ship.isFtlReady) game.translator["ftl_ready"] else game.translator["ftl_charging"]
                 val statusTextColor =
                     Colour.lerp(Constants.SECTOR_CUTOUT_TEXT, Constants.JUMP_READY, fadingCycle(1.5f, 0f, 1f))
-                jumpStatusFont.drawStringCentred(
-                    pos.x.toFloat(), pos.y + 51f, 84f,
-                    statusText,
-                    statusTextColor
-                )
+                deferCentred(55f, statusText, statusTextColor, "HL1", 2f)
             }
             fadeTime += game.renderingDeltaTime
 
