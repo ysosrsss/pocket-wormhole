@@ -596,6 +596,13 @@ public class InGameState extends MainGame.GameState {
         if (vc.getStunTicks() > 0) {
             crewElem.setAttribute("stun", Float.toString(vc.getStunTicks() / VanillaSaveFormat.TICKS_PER_SECOND));
         }
+        // A crystal's Lockdown recharge: vanilla counts the charge up to its
+        // goal (50 s), we count the time left down to 0. A goal of 0 (older
+        // PW+ exports) can't be trusted, so that crystal starts ready.
+        if (vc.getLockdownGoalTicks() > 0 && vc.getLockdownChargeTicks() < vc.getLockdownGoalTicks()) {
+            float left = (vc.getLockdownGoalTicks() - vc.getLockdownChargeTicks()) / VanillaSaveFormat.TICKS_PER_SECOND;
+            crewElem.setAttribute("lockdownCooldown", Float.toString(Math.min(left, AbstractCrew.LOCKDOWN_RECHARGE)));
+        }
         crewElem.setAttribute("selectedName", vc.getName());
         crewElem.setAttribute("colour", Integer.toString(vc.getColour()));
         for (Map.Entry<String, Integer> skill : vc.getSkills().entrySet()) {

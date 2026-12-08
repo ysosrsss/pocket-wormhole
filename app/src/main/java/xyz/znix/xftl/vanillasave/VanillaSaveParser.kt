@@ -176,6 +176,10 @@ class VanillaSaveData {
         var colour: Int = 0
         var mindControlled: Boolean = false
         var stunTicks: Int = 0
+
+        /** A crystal's Lockdown charge and goal, in ticks (seconds * 1000). */
+        var lockdownChargeTicks: Int = 0
+        var lockdownGoalTicks: Int = 0
     }
 
     class VanillaSystem {
@@ -807,7 +811,10 @@ object VanillaSaveParser {
         repeat(5) { r.int() } // animation timers
         r.int() // unknown
         if (crew.race == "crystal") {
-            r.int(); r.int(); r.int() // lockdown recharge
+            // CrystalAlien::SaveState: charge, goal (both seconds * 1000), bool
+            crew.lockdownChargeTicks = r.int()
+            crew.lockdownGoalTicks = r.int()
+            r.int()
         }
         return crew
     }
