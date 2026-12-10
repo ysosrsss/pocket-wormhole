@@ -1,6 +1,5 @@
 package xyz.znix.xftl.game
 
-import xyz.znix.xftl.FTLFile
 import xyz.znix.xftl.SILFontLoader
 import xyz.znix.xftl.crew.LivingCrew
 import xyz.znix.xftl.math.ConstPoint
@@ -37,6 +36,7 @@ class VictoryCreditsWindow(
     private val crewFont = game.getFont("HL2", 2f)
     private val bodyFont = game.getFont("HL1", 2f)
     private val rollFont = game.getFont("HL1", 1.5f)
+    private val headingFont = game.getFont("HL2", 2f)
 
     private class Line(val text: String, val font: SILFontLoader, val height: Float)
 
@@ -64,8 +64,12 @@ class VictoryCreditsWindow(
         // Leave plenty of gap before the roll, so no names are visible
         // during the initial pause (the blurb is ~340px tall).
         addLine("", labelFont, 420f)
-        for (line in creditsLines()) {
-            addLine(line, rollFont, 20f)
+        val roll = buildCreditsRoll(
+            { game.translator.translations[it] }, game.content.datafile,
+            headingFont, labelFont, rollFont
+        )
+        for (line in roll) {
+            addLine(line.text, line.font, line.height)
         }
     }
 
@@ -84,13 +88,6 @@ class VictoryCreditsWindow(
             .filter { it.health > 0f }
             .map { it.info.name }
         return names.joinToString(", ")
-    }
-
-    private fun creditsLines(): List<String> {
-        val text = game.content.datafile.readString(FTLFile("data/credits.txt"))
-        return text.split('\n')
-            .map { it.trimEnd('\r').trim() }
-            .filter { it.isNotEmpty() }
     }
 
     private val contentHeight: Float
@@ -143,7 +140,8 @@ class VictoryCreditsWindow(
         private const val CREDITS_DELAY = 3.5f
 
         // Pixels per second the roll moves.
-        private const val SCROLL_SPEED = 220f
+        // Slow enough to read the staff, now at the top of the roll.
+        private const val SCROLL_SPEED = 120f
 
         // Where the thank-you blurb starts.
         private const val TOP_MARGIN = 150f
