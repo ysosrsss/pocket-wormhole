@@ -3,6 +3,7 @@ package xyz.znix.xftl.modding
 import com.pocketwormhole.android.SafeXML
 import xyz.znix.xftl.sys.PlatformSpecific
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -112,6 +113,21 @@ object ModManager {
     }
 
     /**
+     * Move a mod [by] places in the load order (negative = earlier), like
+     * Slipstream's mod list. Mods later in the order are applied on top of
+     * earlier ones, so their changes win.
+     */
+    fun move(name: String, by: Int) {
+        val entries = list().toMutableList()
+        val from = entries.indexOfFirst { it.name == name }
+        if (from < 0) return
+        val to = (from + by).coerceIn(0, entries.size - 1)
+        if (to == from) return
+        entries.add(to, entries.removeAt(from))
+        save(entries)
+    }
+
+    /**
      * Copy a mod into the mods folder and enable it, at the end of the load
      * order. Returns the name it was saved under.
      */
@@ -177,6 +193,8 @@ object ModManager {
         var anyEntries = false
         var isMod = false
         var needsHyperspace = false
+        var usesLua = false
+        val xmlErrors = ArrayList<String>()
         try {
             ZipInputStream(Files.newInputStream(file).buffered()).use { zip ->
                 while (true) {
@@ -187,6 +205,10 @@ object ModManager {
                         isMod = true
                     if (needsHyperspace(path))
                         needsHyperspace = true
+                    if (path.endsWith(".lua"))
+                        usesLua = true
+                    if (!entry.isDirectory && xmlErrors.isEmpty())
+                        checkXml(entry.name, zip)?.let { xmlErrors += it }
                 }
             }
         } catch (e: Exception) {
@@ -199,20 +221,55 @@ object ModManager {
             throw InvalidModException("Not an FTL mod (no data, img, audio or fonts folder inside)")
         if (needsHyperspace)
             throw InvalidModException(HYPERSPACE_MESSAGE)
+        if (usesLua)
+            throw InvalidModException(LUA_MESSAGE)
+        xmlErrors.firstOrNull()?.let { throw InvalidModException(it) }
     }
 
     /**
-     * Hyperspace mods (Multiverse, Arsenal+, ...) patch hyperspace.xml or run
-     * Lua scripts. Both need FTL: Hyperspace, which changes the game's code,
-     * so they can't work here; installing one would stop the game starting.
+     * Parse one of the mod's XML files the way the patcher will when the game
+     * starts, so a broken file is refused here rather than turning every mod
+     * off at the next start. Returns the problem, or null if it's fine (or
+     * isn't a file the patcher parses).
+     */
+    private fun checkXml(entryName: String, stream: InputStream): String? {
+        val path = entryName.lowercase()
+        if (path.substringBefore('/') != "data")
+            return null
+        val isAppend = path.endsWith(".xml.append") || path.endsWith(".append.xml")
+        if (!isAppend && !(path.endsWith(".xml") && !path.endsWith(".rawappend.xml") && !path.endsWith(".rawclobber.xml")))
+            return null
+
+        // parseModdedXML closes what it reads, so hand it a copy of this
+        // entry rather than the zip stream itself.
+        val bytes = stream.readBytes()
+        return try {
+            FileSource.parseModdedXML(ByteArrayInputStream(bytes), entryName, isAppend)
+            null
+        } catch (e: Exception) {
+            // The parser's message names the wrapped copy and both parse
+            // attempts; keep just the line and the reason.
+            val message = e.message ?: e.javaClass.simpleName
+            val line = Regex("At line (\\d+)").find(message)?.groupValues?.get(1)
+            val reason = message.substringAfterLast(": ").trim()
+            "Broken XML in $entryName${line?.let { " (line $it)" } ?: ""}: $reason"
+        }
+    }
+
+    /**
+     * Hyperspace mods (Multiverse, Arsenal+, ...) patch hyperspace.xml, which
+     * needs FTL: Hyperspace: it changes the game's code, so they can't work
+     * here, and installing one would stop the game starting.
      */
     private fun needsHyperspace(path: String): Boolean {
         val name = path.substringAfterLast('/')
-        return name.startsWith("hyperspace.xml") || name.startsWith("hyperspace.append.xml") ||
-                name.endsWith(".lua")
+        return name.startsWith("hyperspace.xml") || name.startsWith("hyperspace.append.xml")
     }
 
     const val HYPERSPACE_MESSAGE = "Needs FTL: Hyperspace (like Multiverse or Arsenal+), which isn't supported."
+
+    /** Lua scripts run under Hyperspace, or patch files in ftlman; neither works here. */
+    const val LUA_MESSAGE = "Uses Lua scripts (for FTL: Hyperspace or ftlman), which aren't supported."
 
     private val MOD_FOLDERS = setOf("data", "img", "audio", "fonts", "mod-appendix")
 }
