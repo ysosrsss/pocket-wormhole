@@ -133,6 +133,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     private val advancedBox: AdvancedEditionBox
     private val nameBox: ShipNameBox
     private val crewBox: CrewBox
+    private val systemBars by lazy { SystemBars(this) }
 
     /** Crew names for the run, from [nameManager]. */
     private val nameManager by lazy { CrewNameManager(datafile, "en") }
@@ -286,6 +287,10 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         editor.hideRooms = roomsHidden && !isShipEdited
         editor.draw(g)
         g.popTransform()
+
+        // Under the ship, like vanilla; the editor shows its own.
+        if (!isShipEdited)
+            systemBars.draw(g, current)
 
         // Over the ship's hull, which reaches the top of the screen.
         nameBox.draw(g)
