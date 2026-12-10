@@ -177,13 +177,17 @@ class Tutorial(private val game: InGameState) {
         val key = step.key ?: return
         if (!started || hidden) return
 
+        val arrow = arrowTarget(key)
+        arrow?.let { (point, down) -> drawArrow(g, point.first, point.second, down) }
+
         val lines = text(key).split("\n").flatMap { if (it.isEmpty()) listOf("") else textFont.wrapString(it, BOX_W - 28) }
         val hasButton = step.done == null
         val h = 18 + lines.size * LINE_H + (if (hasButton) 40 else 8)
 
         // Out of the way of the ship screen (right of it) and the map (below it).
         val window = game.shipUI.openWindow
-        val boxX = if (window is ShipWindow) 810 else BOX_X
+        // An arrow up at the top bar would run under the box: move it aside.
+        val boxX = if (window is ShipWindow) 810 else if (arrow?.second == false) 830 else BOX_X
         val boxY = if (window != null && window !is ShipWindow) 720 - h - 8 else BOX_Y
 
         g.colour = Constants.SECTOR_CUTOUT_TEXT
@@ -208,6 +212,38 @@ class Tutorial(private val game: InGameState) {
             buttonFont.drawStringCentred(bx.f, by + 19f, bw.f, game.translator["continue"].uppercase(), BUTTON_TEXT)
             buttonArea = intArrayOf(bx, by, bw, bh)
         }
+    }
+
+    /**
+     * What the step's arrow points at, in screen space, and whether it
+     * points down (at the bottom of the screen) or up (at the top bar).
+     * The tutorial ship is always the same, so the bottom bar is too.
+     */
+    private fun arrowTarget(key: String): Pair<Pair<Int, Int>, Boolean>? {
+        val window = game.shipUI.openWindow
+        return when (key) {
+            "POWER_SYSTEM_2" -> (189 to 640) to true
+            "DAMAGE_SYSTEM_3" -> engineRoom?.let { room ->
+                val offset = game.playerShipOffset
+                (offset.x + room.pixelCentre.x to offset.y + room.offsetY) to true
+            }
+            "STAR_MAP_1" -> if (window == null) (625 to 82) to false else null
+            "COMBAT_1", "COMBAT_2" -> (595 to 578) to true
+            "INVENTORY_1", "UPGRADES_1_2" -> if (window == null) (729 to 82) to false else null
+            else -> null
+        }
+    }
+
+    /** Vanilla's tutorial arrow, flashing red and white and bobbing towards [x],[y]. */
+    private fun drawArrow(g: Graphics, x: Int, y: Int, down: Boolean) {
+        val time = System.currentTimeMillis()
+        val img = game.getImg(if ((time / 400) % 2 == 0L) "img/tutorial/arrow.png" else "img/tutorial/arrow2.png")
+        val bob = (Math.sin(time / 150.0) * 4).toFloat()
+        g.pushTransform()
+        g.translate(x.f, y.f)
+        g.rotate(0f, 0f, if (down) 90f else -90f)
+        img.draw(-img.width - 6 + bob, -img.height / 2f)
+        g.popTransform()
     }
 
     /** A left click: true if it pressed CONTINUE. */

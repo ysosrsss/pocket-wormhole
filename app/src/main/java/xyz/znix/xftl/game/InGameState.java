@@ -3180,6 +3180,10 @@ public class InGameState extends MainGame.GameState {
      * anchor, so screen positions convert with (mouse - offset) / scale
      * - see {@link #convertScreenToPlayerShip(Point)}.
      */
+    public IPoint getPlayerShipOffset() {
+        return playerShipOffset;
+    }
+
     public float getPlayerShipRenderScale() {
         return isTouchTargeting() ? TARGETING_SHIP_SCALE : 1f;
     }
