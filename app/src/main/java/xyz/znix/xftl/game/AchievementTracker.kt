@@ -90,13 +90,47 @@ class AchievementTracker(private val game: InGameState) {
         if (ship !== game.player) return
         bump("fired_shot")
         if (missilesUsed > 0) bump("used_missile")
+        if (missilesUsed > 0) fight.missileFired = true else fight.otherWeaponUsed = true
     }
+
+    fun onBeamKills(ship: Ship, weapon: String, killedThisShot: Int) {
+        if (ship === game.player && weapon == "BEAM_BIO" && killedThisShot >= 3 && isShip("PLAYER_SHIP_JELLY"))
+            grant("ACH_SLUG_BIO")
+    }
+
+    /** A crewmember killed another in hand-to-hand combat. */
+    fun onCrewKilledCrew(killer: AbstractCrew, victim: AbstractCrew) {
+        val enemy = game.enemy ?: return
+        if (!isShip("PLAYER_SHIP_MANTIS") || killer !is LivingCrew || killer.ownerShip !== game.player)
+            return
+        if (killer.room.ship !== enemy || victim !is LivingCrew || victim.ownerShip !== enemy)
+            return
+        // The enemy's last crewmember, killed by the player's last one.
+        val enemyLeft = game.enemy!!.crew.count { it is LivingCrew && it.ownerShip === enemy && it.health > 0f }
+        val playerLeft = game.playerCrew.count { it.health > 0f }
+        if (enemyLeft == 0 && playerLeft == 1)
+            grant("ACH_MANTIS_SURVIVOR")
+    }
+
+    /** What the player has used against the current enemy ship. */
+    private class Fight(val enemy: Ship?) {
+        var missileFired = false
+        var otherWeaponUsed = false
+        var defenseDroneSeen = false
+        var fullHealthAtCloak = false
+    }
+
+    private var fight = Fight(null)
+    private var wasCloaked = false
 
     fun onDroneLaunched(ship: Ship, drone: DroneBlueprint) {
         if (ship !== game.player) return
         bump("used_drone")
         // Offensive: anything that attacks the enemy, for ACH_PACIFIST.
-        if (drone.type in OFFENSIVE_DRONES) bump("offensive_drone")
+        if (drone.type in OFFENSIVE_DRONES) {
+            bump("offensive_drone")
+            fight.otherWeaponUsed = true
+        }
     }
 
     fun onTeleported(ship: Ship) {
@@ -150,6 +184,11 @@ class AchievementTracker(private val game: InGameState) {
     }
 
     private fun onEnemyDestroyed(enemy: Ship) {
+        if (isShip("PLAYER_SHIP_STEALTH") && game.player.cloaking?.active == true && fight.fullHealthAtCloak)
+            grant("ACH_STEALTH_DESTROY")
+        if (isShip("PLAYER_SHIP_ROCK") && fight.defenseDroneSeen && fight.missileFired && !fight.otherWeaponUsed)
+            grant("ACH_ROCK_MISSILES")
+
         val names = listOfNotNull(enemy.name, enemy.spec?.name)
         if (names.any { "ROCK" in it }) {
             bump("destroyed_rock")
@@ -231,6 +270,27 @@ class AchievementTracker(private val game: InGameState) {
     // --- Polled each half second of game time ---
 
     fun update(dt: Float) {
+        // Every frame: the fight's state, which changes quickly.
+        val enemy = game.enemy
+        if (fight.enemy !== enemy)
+            fight = Fight(enemy)
+        if (enemy != null) {
+            if (enemy.drones?.drones?.any { it?.instance != null && it.type.type == DroneBlueprint.DroneType.DEFENSE } == true)
+                fight.defenseDroneSeen = true
+
+            val cloaked = game.player.cloaking?.active == true
+            if (cloaked && !wasCloaked)
+                fight.fullHealthAtCloak = enemy.health >= enemy.maxHealth
+            if (!cloaked)
+                fight.fullHealthAtCloak = false
+            wasCloaked = cloaked
+
+            if (enemy.isDead && countedEnemy !== enemy && game.isEnemyHostile && enemy.boss == null) {
+                countedEnemy = enemy
+                onEnemyDestroyed(enemy)
+            }
+        }
+
         pollTimer += dt
         if (pollTimer < POLL_INTERVAL) return
         pollTimer = 0f
@@ -241,12 +301,6 @@ class AchievementTracker(private val game: InGameState) {
         // Lanius: oxygen above 20%, from the first jump on.
         if (game.scoreBeaconsVisited > 0 && player.averageOxygen > 0.2f)
             game.vanillaStateVars["higho2"] = 1
-
-        val enemy = game.enemy
-        if (enemy != null && enemy.isDead && countedEnemy !== enemy && game.isEnemyHostile && enemy.boss == null) {
-            countedEnemy = enemy
-            onEnemyDestroyed(enemy)
-        }
 
         when (familyId) {
             "PLAYER_SHIP_HARD" -> {

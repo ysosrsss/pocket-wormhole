@@ -702,6 +702,7 @@ abstract class AbstractCrew(
 
                 if (enemyToAttack!!.health <= 0f && !enemyWasDying) {
                     onKilledCrew(enemyToAttack!!)
+                    game.achievementTracker.onCrewKilledCrew(this, enemyToAttack!!)
                 }
             }, {
                 // If we're punching someone always attack them, otherwise pick
