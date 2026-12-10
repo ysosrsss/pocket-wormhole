@@ -41,7 +41,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     private val AE_WARNING_GLOW = Colour(130, 0, 0, 22)
 
     // Vanilla's spot for the ship selector, below the name box.
-    private val shipSelectorPos = ConstPoint(14, 114)
+    private val shipSelectorPos = ConstPoint(6, 113)
 
     // This is the size of the game window, not the full screen - but 'window'
     // also refers to in-game windows.

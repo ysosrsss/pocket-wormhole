@@ -31,7 +31,8 @@ class StartGameButton(val state: SelectShipState) {
         val startButtonWidth = 8 + startTextWidth + 8
         val width = startButtonX + startButtonWidth + 8
 
-        val x = state.screenSize.x - (width + GLOW)
+        // Vanilla 1.6.14 leaves 31px right of the box (box_start at x=963 in English).
+        val x = state.screenSize.x - RIGHT_MARGIN - (width + GLOW)
         val y = GLOW
 
         // Cut the image up into sections and draw those, to fit variable string widths.
@@ -120,5 +121,6 @@ class StartGameButton(val state: SelectShipState) {
 
     companion object {
         private const val GLOW = 7
+        private const val RIGHT_MARGIN = 31
     }
 }

@@ -28,6 +28,11 @@ class SystemObject(
     override val selectPriority: Int get() = 5
 
     override fun draw(g: Graphics) {
+        // Like vanilla, the hangar shows only the systems the ship starts
+        // with; the editor also shows the ones it can buy, as outlines.
+        if (!editor.showPanels && system.startingPower == 0)
+            return
+
         if (!editor.isDragging(this)) {
             dragX = centreX
             dragY = centreY

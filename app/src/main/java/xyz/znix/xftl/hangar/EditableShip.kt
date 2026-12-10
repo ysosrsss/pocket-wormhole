@@ -103,9 +103,10 @@ class EditableShip(
 
         EditableRoom.drawFloor(g, x, y, room.w, room.h)
 
-        // Draw the room image
+        // Draw the room image: like vanilla, only for the systems the ship
+        // starts with, unless it's being edited.
         val system = room.system
-        if (system != null) {
+        if (system != null && (system.startingPower > 0 || state.isShipEdited)) {
             val img = system.interiorImage?.let { state.getImg(it) }
             img?.draw(x, y)
         }
