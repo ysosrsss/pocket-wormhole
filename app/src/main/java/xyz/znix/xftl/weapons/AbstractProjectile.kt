@@ -441,6 +441,7 @@ abstract class AbstractWeaponProjectile(val type: AbstractWeaponBlueprint, val t
 
     protected open fun hitHull() {
         ship.damage(target, computeDamage())
+        ship.sys.achievementTracker.onHullHit(ship, this)
         ship.playDamageEffect(type, target.pixelCentre)
         type.hitShipSounds?.get()?.play()
     }
@@ -450,6 +451,7 @@ abstract class AbstractWeaponProjectile(val type: AbstractWeaponBlueprint, val t
             return
 
         missed = target.ship.pickMissed(-type.accuracyModifier, missDeadEnemies)
+        target.ship.sys.achievementTracker.onShotResolved(target.ship, missed == true, type.damage)
 
         if (missed == true) {
             val missSound = type.missSounds?.get() ?: defaultMissSound

@@ -102,6 +102,8 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
             // Zoltan Shield Bypass lets a bomb teleport through the shield
             // and explode inside the ship.
             val missed = !firedAtSelf && target.ship.pickMissed(-type.accuracyModifier)
+            if (!firedAtSelf)
+                target.ship.sys.achievementTracker.onShotResolved(target.ship, missed, type.damage)
             val hitSuperShield = !firedAtSelf && !missed &&
                     target.ship.superShieldBlocksRemoteAction(ship)
 

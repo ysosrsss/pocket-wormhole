@@ -7,8 +7,13 @@ import xyz.znix.xftl.crew.LivingCrew
 import xyz.znix.xftl.f
 import xyz.znix.xftl.rendering.Colour
 import xyz.znix.xftl.rendering.Graphics
+import xyz.znix.xftl.augments.AugPreigniter
+import xyz.znix.xftl.drones.AbstractIndoorsDrone
+import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.sector.Beacon
+import xyz.znix.xftl.weapons.AbstractWeaponProjectile
 import xyz.znix.xftl.weapons.DroneBlueprint
+import xyz.znix.xftl.weapons.VengeanceShardProjectile
 
 /**
  * Earning vanilla's achievements during a run, and the ship layouts they
@@ -19,9 +24,8 @@ import xyz.znix.xftl.weapons.DroneBlueprint
  * store_purchase...), kept in [InGameState.vanillaStateVars], so they're
  * saved with the run and carried both ways in vanilla-format saves.
  *
- * Not every achievement is earned yet: the ones needing detailed combat
- * tracking (eg ACH_BURNING, ACH_SLICE_DICE, most Mantis and Slug ones) are
- * still to do; they can still be imported from FTL on a computer.
+ * Combat ones are tracked per fight (see [Fight]), which starts when a new
+ * enemy ship appears.
  */
 class AchievementTracker(private val game: InGameState) {
     private val profile: SaveProfile? get() = game.mainGame?.profile
@@ -86,11 +90,16 @@ class AchievementTracker(private val game: InGameState) {
 
     // --- Events from the game ---
 
-    fun onWeaponFired(ship: Ship, missilesUsed: Int) {
-        if (ship !== game.player) return
+    fun onWeaponFired(ship: Ship, weapon: String, missilesUsed: Int) {
+        if (ship !== game.player) {
+            if (ship === fight.enemy) fight.enemyFired = true
+            return
+        }
         bump("fired_shot")
         if (missilesUsed > 0) bump("used_missile")
         if (missilesUsed > 0) fight.missileFired = true else fight.otherWeaponUsed = true
+        fight.weaponFired = true
+        if ("ARTILLERY" in weapon) fight.artilleryFired = true else fight.nonArtilleryFired = true
     }
 
     fun onBeamKills(ship: Ship, weapon: String, killedThisShot: Int) {
@@ -98,29 +107,103 @@ class AchievementTracker(private val game: InGameState) {
             grant("ACH_SLUG_BIO")
     }
 
+    /** A player's beam damaged a room: every room within 5 seconds is ACH_SLICE_DICE. */
+    fun onBeamHitRoom(ship: Ship, room: Room) {
+        val enemy = fight.enemy ?: return
+        if (ship !== game.player || room.ship !== enemy) return
+        fight.lastHitByShard = false
+        fight.beamHits[room.id] = fight.time
+        if (enemy.rooms.all { r -> fight.beamHits[r.id]?.let { fight.time - it < 5f } == true })
+            grant("ACH_SLICE_DICE")
+    }
+
+    /** A projectile hit [ship]'s hull. */
+    fun onHullHit(ship: Ship, projectile: AbstractWeaponProjectile) {
+        if (ship === fight.enemy)
+            fight.lastHitByShard = projectile is VengeanceShardProjectile
+    }
+
+    /** A shot at [ship] hit or missed: dodging, for the player's ship. */
+    fun onShotResolved(ship: Ship, missed: Boolean, damage: Int) {
+        if (ship !== game.player) return
+
+        if (missed && ship.isCloakActive) {
+            fight.cloakAvoided += damage
+            if (fight.cloakAvoided >= 9 && isShip("PLAYER_SHIP_STEALTH"))
+                grant("ACH_STEALTH_AVOID")
+        }
+
+        val engines = ship.engines
+        val fullEngines = engines != null && engines.energyLevels >= engines.blueprint.maxPower
+                && engines.powerSelected >= engines.energyLevels
+        hitStreak = if (missed || !fullEngines) 0 else hitStreak + 1
+        if (hitStreak >= 5)
+            grant("ACH_BAD_DODGING")
+    }
+
+    private var hitStreak = 0
+
     /** A crewmember killed another in hand-to-hand combat. */
     fun onCrewKilledCrew(killer: AbstractCrew, victim: AbstractCrew) {
         val enemy = game.enemy ?: return
-        if (!isShip("PLAYER_SHIP_MANTIS") || killer !is LivingCrew || killer.ownerShip !== game.player)
-            return
         if (killer.room.ship !== enemy || victim !is LivingCrew || victim.ownerShip !== enemy)
             return
+
+        // A player's boarding drone, aboard the enemy ship.
+        if (killer is AbstractIndoorsDrone.Pawn) {
+            val kills = (fight.droneKills[killer] ?: 0) + 1
+            fight.droneKills[killer] = kills
+            if (kills >= 4) grant("ACH_BOARDING_DRONE")
+            return
+        }
+
+        if (killer !is LivingCrew || killer.ownerShip !== game.player)
+            return
+
+        if (isShip("PLAYER_SHIP_ROCK") && victim.room.fires.any { it != null })
+            grant("ACH_ROCK_FIRE")
+
         // The enemy's last crewmember, killed by the player's last one.
-        val enemyLeft = game.enemy!!.crew.count { it is LivingCrew && it.ownerShip === enemy && it.health > 0f }
-        val playerLeft = game.playerCrew.count { it.health > 0f }
-        if (enemyLeft == 0 && playerLeft == 1)
-            grant("ACH_MANTIS_SURVIVOR")
+        if (isShip("PLAYER_SHIP_MANTIS")) {
+            val enemyLeft = enemy.crew.count { it is LivingCrew && it.ownerShip === enemy && it.health > 0f }
+            val playerLeft = game.playerCrew.count { it.health > 0f }
+            if (enemyLeft == 0 && playerLeft == 1)
+                grant("ACH_MANTIS_SURVIVOR")
+        }
     }
 
-    /** What the player has used against the current enemy ship. */
-    private class Fight(val enemy: Ship?) {
+    /** What happened in the fight with the current enemy ship. */
+    private class Fight(val enemy: Ship?, playerHealth: Int) {
+        /** Seconds of game time since it started. */
+        var time = 0f
+
         var missileFired = false
         var otherWeaponUsed = false
         var defenseDroneSeen = false
         var fullHealthAtCloak = false
+
+        var weaponFired = false
+        var artilleryFired = false
+        var nonArtilleryFired = false
+        var offensiveDroneUsed = false
+        var enemyFired = false
+
+        var lastPlayerHealth = playerHealth
+        var hullDamaged = false
+        var crewLost = false
+        var enemyCrewKilled = 0
+        var superShieldDown = false
+        var lastHitByShard = false
+        var cloakAvoided = 0
+
+        /** When each room (by id) was last hit by a player's beam. */
+        val beamHits = HashMap<Int, Float>()
+
+        /** Crew killed by each of the player's boarding drones. */
+        val droneKills = HashMap<AbstractCrew, Int>()
     }
 
-    private var fight = Fight(null)
+    private var fight = Fight(null, 0)
     private var wasCloaked = false
 
     fun onDroneLaunched(ship: Ship, drone: DroneBlueprint) {
@@ -163,7 +246,15 @@ class AchievementTracker(private val game: InGameState) {
     }
 
     fun onCrewStartedDying(crew: AbstractCrew) {
-        if (crew !is LivingCrew || crew.ownerShip !== game.player) return
+        if (crew !is LivingCrew) return
+        val enemy = fight.enemy
+        if (enemy != null && crew.ownerShip === enemy && game.isEnemyHostile) {
+            fight.enemyCrewKilled++
+            if (isShip("PLAYER_SHIP_MANTIS") && fight.enemyCrewKilled >= 5 && !fight.hullDamaged && !fight.crewLost)
+                grant("ACH_MANTIS_SLAUGHTER")
+        }
+        if (crew.ownerShip !== game.player) return
+        fight.crewLost = true
         // A working clone bay brings them back: they're not lost.
         val clones = game.player.clonebay
         if (clones != null && !clones.broken && clones.powerSelected > 0) return
@@ -178,12 +269,36 @@ class AchievementTracker(private val game: InGameState) {
 
     /** A ship's crew was all killed (vanilla's dead_crew). */
     fun onEnemyCrewKilled() {
+        checkInvaded()
         bump("dead_crew")
         if (isShip("PLAYER_SHIP_MANTIS") && sector <= 6 && stat("dead_crew") >= 20)
             grant("ACH_MANTIS_CREW_DEAD")
     }
 
+    /** The enemy was defeated with all the player's crew aboard it. */
+    private fun checkInvaded() {
+        val enemy = game.enemy ?: return
+        val crew = game.playerCrew.filter { it.health > 0f }
+        if (crew.isNotEmpty() && crew.all { it.room.ship === enemy })
+            grant("ACH_INVADE_SHIP")
+    }
+
     private fun onEnemyDestroyed(enemy: Ship) {
+        checkInvaded()
+        val player = game.player
+        if (isShip("PLAYER_SHIP_CIRCLE") && fight.offensiveDroneUsed && !fight.weaponFired)
+            grant("ACH_ONLY_DRONES")
+        if (isShip("PLAYER_SHIP_FED") && fight.artilleryFired && !fight.nonArtilleryFired && !fight.offensiveDroneUsed
+            && !fight.hullDamaged
+        )
+            grant("ACH_FED_PATIENCE")
+        if (isShip("PLAYER_SHIP_ENERGY") && !fight.superShieldDown && player.superShield > 0)
+            grant("ACH_ENERGY_SHIELDS")
+        if (isShip("PLAYER_SHIP_CRYSTAL") && fight.lastHitByShard)
+            grant("ACH_CRYSTAL_SHARD")
+        if (player.hasAugment(AugPreigniter.NAME) && fight.weaponFired && !fight.enemyFired)
+            grant("ACH_ONE_VOLLEY")
+
         if (isShip("PLAYER_SHIP_STEALTH") && game.player.cloaking?.active == true && fight.fullHealthAtCloak)
             grant("ACH_STEALTH_DESTROY")
         if (isShip("PLAYER_SHIP_ROCK") && fight.defenseDroneSeen && fight.missileFired && !fight.otherWeaponUsed)
@@ -272,15 +387,25 @@ class AchievementTracker(private val game: InGameState) {
     fun update(dt: Float) {
         // Every frame: the fight's state, which changes quickly.
         val enemy = game.enemy
+        val player = game.player
         if (fight.enemy !== enemy)
-            fight = Fight(enemy)
+            fight = Fight(enemy, player.health)
         if (enemy != null) {
+            fight.time += dt
+            if (player.health < fight.lastPlayerHealth) fight.hullDamaged = true
+            fight.lastPlayerHealth = player.health
+            if (player.superShield == 0) fight.superShieldDown = true
+            if (player.drones?.drones?.any { it?.instance != null && it.type.type in OFFENSIVE_DRONES } == true)
+                fight.offensiveDroneUsed = true
+
             if (enemy.drones?.drones?.any { it?.instance != null && it.type.type == DroneBlueprint.DroneType.DEFENSE } == true)
                 fight.defenseDroneSeen = true
 
             val cloaked = game.player.cloaking?.active == true
-            if (cloaked && !wasCloaked)
+            if (cloaked && !wasCloaked) {
                 fight.fullHealthAtCloak = enemy.health >= enemy.maxHealth
+                fight.cloakAvoided = 0
+            }
             if (!cloaked)
                 fight.fullHealthAtCloak = false
             wasCloaked = cloaked
@@ -295,7 +420,6 @@ class AchievementTracker(private val game: InGameState) {
         if (pollTimer < POLL_INTERVAL) return
         pollTimer = 0f
 
-        val player = game.player
         checkUpgrades()
 
         // Lanius: oxygen above 20%, from the first jump on.
@@ -335,6 +459,18 @@ class AchievementTracker(private val game: InGameState) {
                 )
                     grant("ACH_LANIUS_ADVANCED")
             }
+        }
+
+        if (enemy != null && game.isEnemyHostile) {
+            // Every square of the enemy ship on fire.
+            if (enemy.rooms.all { room -> room.fires.all { it != null } })
+                grant("ACH_BURNING")
+
+            // Slug: every enemy room seen without working sensors.
+            if (familyId == "PLAYER_SHIP_JELLY" && player.sensors?.providesEnemyVision != true
+                && enemy.rooms.all { it.playerHasVision }
+            )
+                grant("ACH_SLUG_VISION")
         }
 
         // Any ship: suffocate a crewed, hostile enemy.

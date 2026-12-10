@@ -314,6 +314,7 @@ class BeamBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
 
                             // The damage number pops up right above where the beam is
                             targetShip.damage(room, roomDamage, pointAtTime(t))
+                            ship.sys.achievementTracker.onBeamHitRoom(ship, room)
                         }
 
                         // Deal crew damage - this is done on entry to a new cell, not only to a new room.

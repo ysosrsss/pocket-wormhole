@@ -146,7 +146,7 @@ abstract class AbstractWeaponInstance(val type: AbstractWeaponBlueprint, val shi
         timeCharged = 0f
         extraCharges = 0
 
-        ship.sys.achievementTracker.onWeaponFired(ship, type.missilesUsed)
+        ship.sys.achievementTracker.onWeaponFired(ship, type.name, type.missilesUsed)
 
         // Count up
         if (type.boost != null) {
