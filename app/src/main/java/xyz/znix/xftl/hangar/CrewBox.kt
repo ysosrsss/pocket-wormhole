@@ -85,7 +85,7 @@ class CrewBox(val state: SelectShipState) {
         g.fillRect(sx + 2, sy + 1, SLOT_W - 4, PORTRAIT_H)
 
         if (race != null)
-            drawPortrait(race, member.colour, sx + SLOT_W / 2, sy + 1 + PORTRAIT_H / 2)
+            drawPortrait(race, member.colour, sx + SLOT_W / 2, sy + 1 + PORTRAIT_H / 2, 2)
 
         // The look arrows, while customizing.
         if (customizing == i && race != null && race.numberOfColours > 1) {
@@ -127,7 +127,13 @@ class CrewBox(val state: SelectShipState) {
     }
 
     /** Draws a crewmember's portrait centred on (cx, cy), with their colours. */
-    private fun drawPortrait(race: CrewBlueprint, colour: Int, cx: Int, cy: Int) {
+    /** A crewmember's standing sprite, centred on (cx, cy): on the ship, and twice as big in the box. */
+    fun drawCrew(member: CrewPreset, cx: Int, cy: Int) {
+        val race = state.blueprints[member.race] as? CrewBlueprint ?: return
+        drawPortrait(race, member.colour, cx, cy, 1)
+    }
+
+    private fun drawPortrait(race: CrewBlueprint, colour: Int, cx: Int, cy: Int, scale: Int) {
         val isFemale = colour >= race.baseNumberOfColours && race.baseNumberOfColours > 0
         val effectiveColour = if (isFemale) colour - race.baseNumberOfColours else colour
         val spec = state.animations["${race.name}_portrait"]
@@ -135,11 +141,10 @@ class CrewBox(val state: SelectShipState) {
         val sheet = state.getImg(spec.sheet.sheetPath)
         val frame = spec.sheet.getSprite(sheet, spec.x, spec.y)
 
-        // Vanilla draws it at twice the size.
-        val x0 = (cx - frame.width).f
-        val y0 = (cy - frame.height).f
-        val x1 = x0 + frame.width * 2
-        val y1 = y0 + frame.height * 2
+        val x0 = (cx - frame.width * scale / 2).f
+        val y0 = (cy - frame.height * scale / 2).f
+        val x1 = x0 + frame.width * scale
+        val y1 = y0 + frame.height * scale
         val tx0 = frame.textureOffsetX.f
         val ty0 = frame.textureOffsetY.f
         val tx1 = tx0 + frame.width

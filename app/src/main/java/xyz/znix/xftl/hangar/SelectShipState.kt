@@ -286,6 +286,8 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         editor.editorHeight = container.height - shipOffset.y
         editor.hideRooms = roomsHidden && !isShipEdited
         editor.draw(g)
+        if (!isShipEdited && !roomsHidden)
+            drawCrewOnShip()
         g.popTransform()
 
         // Under the ship, like vanilla; the editor shows its own.
@@ -523,6 +525,32 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         crewBox.shipChanged()
     }
 
+    /**
+     * The crew standing on the ship, like vanilla: at the stations, the
+     * pilot first, then engines, weapons, shields... and the rest in rooms
+     * without a system. Drawn in the ship's coordinates.
+     */
+    private fun drawCrewOnShip() {
+        val ship = current
+        val spots = ArrayList<Pair<EditableRoom, xyz.znix.xftl.math.IPoint>>()
+        for (type in CREW_STATIONS) {
+            val room = ship.rooms.firstOrNull { it.system?.type == type && it.system!!.startingPower > 0 } ?: continue
+            // The game's default stations when the layout doesn't set one.
+            val slot = mapOf("weapons" to 1, "engines" to 2).getOrDefault(type, 0)
+                .let { if (it >= room.w * room.h) 0 else it }
+            val point = room.system!!.computerPoint ?: ConstPoint(slot % room.w, slot / room.w)
+            spots += room to point
+        }
+        for (room in ship.rooms.filter { it.system == null }) {
+            spots += room to ConstPoint(0, 0)
+        }
+        for ((member, spot) in crew.zip(spots)) {
+            val (room, point) = spot
+            val size = Constants.ROOM_SIZE
+            crewBox.drawCrew(member, room.pixelX + point.x * size + size / 2, room.pixelY + point.y * size + size / 2)
+        }
+    }
+
     /** A random crew for the ship, like the one vanilla shows. */
     private fun generateCrew(blueprint: ShipBlueprint) {
         crew.clear()
@@ -725,3 +753,6 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         }
     }
 }
+
+/** Where the hangar shows the crew: the stations, in vanilla's order. */
+private val CREW_STATIONS = listOf("pilot", "engines", "weapons", "shields", "sensors", "doors")
