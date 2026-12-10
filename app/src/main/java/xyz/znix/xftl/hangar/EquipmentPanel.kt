@@ -4,6 +4,7 @@ import xyz.znix.xftl.Constants
 import xyz.znix.xftl.SILFontLoader
 import xyz.znix.xftl.weapons.DroneBlueprint
 import xyz.znix.xftl.rendering.Graphics
+import xyz.znix.xftl.rendering.TooltipConstants
 import xyz.znix.xftl.weapons.AbstractWeaponBlueprint
 
 /**
@@ -25,6 +26,49 @@ class EquipmentPanel(private val state: SelectShipState) {
     private val titleFont = SILFontLoader(state.fontHL2).apply { scale = 2f }
     private val noSystemFont = SILFontLoader(state.fontHL2).apply { scale = 3f }
     private val augmentFont = state.getFont("JustinFont10")
+    private val tooltipFont = state.getFont("JustinFont11Bold")
+
+    /** What the mouse is over this frame: a title and a description. */
+    private var tooltip: Pair<String, String>? = null
+
+    /** Shows [blueprint]'s title and description while the mouse is over the given box. */
+    private fun hover(x: Int, y: Int, w: Int, h: Int, blueprint: xyz.znix.xftl.Blueprint?) {
+        if (blueprint == null || state.mousePos.x !in x until x + w || state.mousePos.y !in y until y + h)
+            return
+        tooltip = text(blueprint.title, blueprint.name) to text(blueprint.desc, "")
+    }
+
+    private fun text(key: xyz.znix.xftl.GameText?, fallback: String): String =
+        key?.let { state.translator[it] } ?: fallback
+
+    /** Another part of the hangar offers a tooltip. */
+    fun showTooltip(title: String, text: String) {
+        tooltip = title to text
+    }
+
+    /**
+     * The tooltip for what the mouse is over, in vanilla's tooltip box.
+     * Drawn last, over everything; clears it for the next frame.
+     */
+    fun drawTooltip(g: Graphics) {
+        val (title, text) = tooltip ?: return
+        tooltip = null
+        val lines = ArrayList<String>()
+        lines += tooltipFont.wrapString(title, TOOLTIP_WIDTH)
+        if (text.isNotEmpty()) {
+            lines += ""
+            for (paragraph in text.split('\n'))
+                lines += if (paragraph.isEmpty()) listOf("") else tooltipFont.wrapString(paragraph, TOOLTIP_WIDTH)
+        }
+        val height = TooltipConstants.heightOf(lines)
+        val width = TooltipConstants.widthOf(lines, tooltipFont)
+        val mouse = state.mousePos
+        val x = mouse.x.coerceAtMost(state.screenSize.x - 10 - width).coerceAtLeast(10)
+        var y = mouse.y + 20
+        if (y + height >= state.screenSize.y - 10)
+            y = (mouse.y - height - 10).coerceAtLeast(10)
+        TooltipConstants.drawTooltip(g, tooltipFont, x, y, width, height, lines)
+    }
 
     fun draw(g: Graphics, ship: EditableShip, editor: ShipEditor) {
         frame.draw(0, FRAME_Y)
@@ -43,6 +87,7 @@ class EquipmentPanel(private val state: SelectShipState) {
                 weaponOff.draw(x, WEAPON_Y)
             else
                 BlueprintSelector.drawWeaponCard(g, editor, x, WEAPON_Y, weapon, weaponOn)
+            hover(x + 9, WEAPON_Y + 9, weaponOn.width - 9, weaponOn.height - 9, weapon)
         }
 
         // Drones, or vanilla's SYSTEM NOT INSTALLED.
@@ -60,6 +105,7 @@ class EquipmentPanel(private val state: SelectShipState) {
                     droneOff.draw(x, DRONE_Y)
                 else
                     BlueprintSelector.drawDroneCard(g, editor, x, DRONE_Y, drone, droneOn)
+                hover(x + 9, DRONE_Y + 9, droneOn.width - 9, droneOn.height - 9, drone)
             }
         }
 
@@ -75,6 +121,7 @@ class EquipmentPanel(private val state: SelectShipState) {
                 val bp = state.blueprints[name] as? xyz.znix.xftl.Blueprint
                 val title = bp?.title?.let { state.translator[it] } ?: name
                 augmentFont.drawStringCentred(AUGMENT_X.toFloat(), y + 25f, augmentOn.width.toFloat(), title, Constants.SECTOR_CUTOUT_TEXT)
+                hover(AUGMENT_X, y, augmentOn.width, augmentOn.height, bp)
             }
         }
     }
@@ -103,5 +150,8 @@ class EquipmentPanel(private val state: SelectShipState) {
         private const val AUGMENT_STEP = 60
 
         private val TITLE = Constants.JUMP_DISABLED_TEXT
+
+        // Vanilla's tooltip width with a title.
+        private const val TOOLTIP_WIDTH = 350
     }
 }

@@ -40,6 +40,10 @@ class CrewBox(val state: SelectShipState) {
 
     private var hovered: Pair<Int, Part>? = null
 
+    /** The race of the portrait under the mouse, for its tooltip. */
+    var hoveredRace: CrewBlueprint? = null
+        private set
+
     /** A new ship was chosen: its crew is new too. */
     fun shipChanged() {
         editingIndex = -1
@@ -49,6 +53,7 @@ class CrewBox(val state: SelectShipState) {
     /** The slots, in the CREW part of [EquipmentPanel], which draws the frame. */
     fun draw(g: Graphics) {
         hovered = null
+        hoveredRace = null
         for (i in 0 until SLOTS) {
             val sx = SLOT_X + (i % 2) * SLOT_STEP_X
             val sy = SLOT_Y + (i / 2) * SLOT_STEP_Y
@@ -76,6 +81,8 @@ class CrewBox(val state: SelectShipState) {
 
         if (race != null)
             drawPortrait(race, member.colour, sx + SLOT_W / 2, sy + 1 + PORTRAIT_H / 2, 2)
+        if (customizing != i && isHovering(sx, sy, SLOT_W, PORTRAIT_H))
+            hoveredRace = race
 
         // The look arrows, while customizing.
         if (customizing == i && race != null && race.numberOfColours > 1) {

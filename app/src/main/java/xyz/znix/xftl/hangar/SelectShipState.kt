@@ -265,6 +265,20 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         if (!isShipEdited) {
             equipmentPanel.draw(g, current, editor)
             crewBox.draw(g)
+            crewBox.hoveredRace?.let { race ->
+                equipmentPanel.showTooltip(
+                    race.title?.let { translator[it] } ?: race.name,
+                    race.desc?.let { translator[it] } ?: ""
+                )
+            }
+            // Vanilla shows the ship's class and description over the ship.
+            if (!shipListVisible && mousePos.x in SHIP_AREA_X && mousePos.y in SHIP_AREA_Y) {
+                val bp = currentBlueprint
+                equipmentPanel.showTooltip(
+                    bp.shipClass?.let { translator[it] } ?: bp.name,
+                    bp.desc?.let { translator[it] } ?: ""
+                )
+            }
         }
 
         g.pushTransform()
@@ -309,6 +323,9 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         if (shipListVisible) {
             shipList.draw(container, g)
         }
+
+        if (!isShipEdited && !nameBox.editing && !crewBox.editing)
+            equipmentPanel.drawTooltip(g)
     }
 
     override fun update(container: GameContainer, delta: Float) {
@@ -760,3 +777,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
 
 /** Where the hangar shows the crew: the stations, in vanilla's order. */
 private val CREW_STATIONS = listOf("pilot", "engines", "weapons", "shields", "sensors", "doors")
+
+/** Over the ship in the hangar: its tooltip shows the ship's class and description. */
+private val SHIP_AREA_X = 340..920
+private val SHIP_AREA_Y = 60..370
