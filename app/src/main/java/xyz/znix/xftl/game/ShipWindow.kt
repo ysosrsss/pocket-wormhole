@@ -237,7 +237,7 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
 
     private fun drawUpgrades(g: Graphics) {
         // Draw the ship name
-        val name = game.translator[ship.type.shipTitle!!]
+        val name = ship.displayTitle(game.translator)
 
         val nameWidth = shipNameFont.getWidth(name)
 

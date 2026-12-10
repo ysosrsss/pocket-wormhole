@@ -58,6 +58,16 @@ class Ship(
 
     // Helper methods, providing quick access to important stuff from the blueprint
     val name: String get() = type.name
+
+    /**
+     * The name the player gave the ship in the hangar (vanilla's RENAME),
+     * or null for the blueprint's own, eg "The Kestrel".
+     */
+    var customTitle: String? = null
+
+    /** The ship's name as the player sees it: [customTitle] or the blueprint's. */
+    fun displayTitle(translator: Translator): String =
+        customTitle ?: type.shipTitle?.let { translator[it] } ?: name
     val maxHealth: Int get() = type.maxHealth + hullBonus
 
     /**
@@ -2170,6 +2180,7 @@ class Ship(
         if (generationSeed != null) {
             SaveUtil.addAttrInt(elem, "genSeed", generationSeed!!)
         }
+        customTitle?.let { elem.setAttribute("customTitle", it) }
 
         val resources = ResourceSet()
         resources.fuel = fuelCount
@@ -2370,6 +2381,7 @@ class Ship(
 
     fun loadFromXml(rootElem: Element, refs: RefLoader) {
         SaveUtil.registerObjectId(rootElem, refs, this)
+        customTitle = rootElem.getAttributeValue("customTitle")
 
         val resources = ResourceSet(rootElem.getChild("resources"), refs, sys)
         fuelCount = resources.fuel

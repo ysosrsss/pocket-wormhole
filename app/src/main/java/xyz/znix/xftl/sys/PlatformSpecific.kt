@@ -97,6 +97,19 @@ sealed interface PlatformSpecific {
 
     open val saveSync: SaveSync? get() = null
 
+    /**
+     * Asking for a line of text with the system's own keyboard (Android).
+     * Null where there's a physical keyboard to type into the game with.
+     */
+    open val textPrompt: TextPrompt? get() = null
+
+    interface TextPrompt {
+        /** Ask for a line of text, at most [maxLength] characters, starting
+         * from [initial]; [onResult] receives it, or null if the user
+         * cancelled. Invoked on the game thread. */
+        fun ask(title: String, initial: String, maxLength: Int, onResult: (String?) -> Unit)
+    }
+
     interface SaveSync {
         val enabled: Boolean
         fun showSettings()
@@ -139,6 +152,9 @@ object AndroidPlatform : PlatformSpecific {
     override var updates: PlatformSpecific.Updates? = null
 
     override var saveSync: PlatformSpecific.SaveSync? = null
+
+    /** Wired up by [com.pocketwormhole.android.MainActivity] at startup. */
+    override var textPrompt: PlatformSpecific.TextPrompt? = null
 
     override val saveGamePath: Path
         get() = baseDir.resolve("ProjectWormhole")

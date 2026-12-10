@@ -401,6 +401,10 @@ public class InGameState extends MainGame.GameState {
 
         createNewPlayerShip(data.getBlueprintName(), null);
         player = applyVanillaShip(data, data.getShip());
+        // Vanilla saves the ship's name, renamed in its hangar or not.
+        String vanillaTitle = data.getShipName();
+        if (!vanillaTitle.isEmpty() && !vanillaTitle.equals(player.displayTitle(getTranslator())))
+            player.setCustomTitle(vanillaTitle);
         // Building the ship counts its starting crew as hired: the save's own
         // count already does.
         scoreCrewHired = data.getScoreCrewHired();
@@ -2893,8 +2897,7 @@ public class InGameState extends MainGame.GameState {
 
         // Count it in the profile's stats (vanilla's stats screen).
         if (mainGame != null && player != null) {
-            GameText title = player.getType().getShipTitle();
-            String shipName = title != null ? getTranslator().get(title) : player.getName();
+            String shipName = player.displayTitle(getTranslator());
             mainGame.getProfile().recordRun(new RunRecord(
                     shipName, player.getName(), getFinalScore(),
                     currentBeacon.getSector().getSectorNumber() + 1, victory, difficulty,

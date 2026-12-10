@@ -276,9 +276,19 @@ public class MainGame implements Game {
     }
 
     public void startNewGame(@NotNull String shipName, Difficulty difficulty, EditableShip customised, boolean advancedEdition) {
+        startNewGame(shipName, difficulty, customised, advancedEdition, null);
+    }
+
+    /**
+     * Start a run. [shipTitle] is the name the player gave the ship in the
+     * hangar, or null to keep the blueprint's.
+     */
+    public void startNewGame(@NotNull String shipName, Difficulty difficulty, EditableShip customised, boolean advancedEdition,
+                             @Nullable String shipTitle) {
         // A new run replaces any saved one
         deleteRunSave();
         InGameState inGameState = new InGameState(this, getGameContent(advancedEdition), shipName, difficulty, customised);
+        inGameState.getPlayer().setCustomTitle(shipTitle);
         setCurrentState(inGameState);
         // Saved right away: otherwise there's no save until the first jump.
         writeRunSave();
@@ -287,7 +297,7 @@ public class MainGame implements Game {
     public void restartGame() {
         InGameState state = (InGameState) currentState;
         startNewGame(state.getPlayer().getName(), state.getDifficulty(), state.getPlayer().getCustomised(),
-                state.isAdvancedEdition());
+                state.isAdvancedEdition(), state.getPlayer().getCustomTitle());
     }
 
     /**

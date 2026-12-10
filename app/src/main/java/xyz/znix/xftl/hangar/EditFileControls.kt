@@ -9,8 +9,9 @@ import xyz.znix.xftl.sys.Input
 import kotlin.math.max
 
 class EditFileControls(val state: SelectShipState) {
-    private val offsetX = 200
-    private val offsetY = 10
+    // Right of the ship name box, which has vanilla's spot at the top-left.
+    private val offsetX = EDIT_X
+    private val offsetY = EDIT_Y
 
     private val editBtnX = offsetX + 0
     private val editBtnY = offsetY + 0
@@ -51,5 +52,10 @@ class EditFileControls(val state: SelectShipState) {
                 state.startEditingShip()
             }
         }
+    }
+
+    companion object {
+        const val EDIT_X = 458
+        const val EDIT_Y = 10
     }
 }

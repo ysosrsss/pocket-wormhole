@@ -190,6 +190,7 @@ class MainActivity : Activity() {
         surfaceView = view
         xyz.znix.xftl.sys.AndroidPlatform.saveTransfer = saveTransfer
         xyz.znix.xftl.sys.AndroidPlatform.modImport = modImport
+        xyz.znix.xftl.sys.AndroidPlatform.textPrompt = textPrompt
         val sync = SaveFolderSync(this)
         saveFolderSync = sync
         xyz.znix.xftl.sys.AndroidPlatform.saveSync = sync
@@ -395,6 +396,40 @@ class MainActivity : Activity() {
                 // Mods are applied while loading the datafile, so start a
                 // fresh process rather than just a fresh activity.
                 Runtime.getRuntime().exit(0)
+            }
+        }
+    }
+
+    /** The hangar's RENAME: a system dialog, so the phone's keyboard comes up. */
+    private val textPrompt = object : PlatformSpecific.TextPrompt {
+        override fun ask(title: String, initial: String, maxLength: Int, onResult: (String?) -> Unit) {
+            runOnUiThread {
+                val edit = android.widget.EditText(this@MainActivity).apply {
+                    setText(initial)
+                    setSingleLine(true)
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
+                    imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    selectAll()
+                }
+                var answered = false
+                fun answer(text: String?) {
+                    if (answered) return
+                    answered = true
+                    surfaceView?.queueEvent { onResult(text) } ?: onResult(text)
+                }
+                val dialog = android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle(title)
+                    .setView(edit)
+                    .setPositiveButton("OK") { _, _ -> answer(edit.text.toString()) }
+                    .setNegativeButton("Cancel") { _, _ -> answer(null) }
+                    .setOnDismissListener { answer(null); hideSystemUi() }
+                    .create()
+                edit.setOnEditorActionListener { _, _, _ ->
+                    answer(edit.text.toString()); dialog.dismiss(); true
+                }
+                dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                dialog.show()
+                edit.requestFocus()
             }
         }
     }

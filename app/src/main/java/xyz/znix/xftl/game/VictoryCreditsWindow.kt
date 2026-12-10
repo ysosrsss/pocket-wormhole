@@ -75,8 +75,7 @@ class VictoryCreditsWindow(
 
     /** The ship's translated display name, eg "The Kestrel". */
     private fun shipDisplayName(): String {
-        val title = game.player.type.shipTitle ?: return game.player.name
-        return game.translator[title]
+        return game.player.displayTitle(game.translator)
     }
 
     private fun crewNames(): String {

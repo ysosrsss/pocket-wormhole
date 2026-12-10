@@ -75,8 +75,7 @@ object VanillaSaveWriter {
         w.int(game.scoreBeaconsVisited)
         w.int(game.scoreScrapCollected)
         w.int(game.scoreCrewHired)
-        val displayText = shipDisplayText(player)
-        w.string(if (displayText != null) game.translator[displayText] else player.name)
+        w.string(player.displayTitle(game.translator))
         w.string(player.name)
         w.int(sector.sectorNumber + 1)
         w.int(0) // unknown_beta
@@ -257,8 +256,6 @@ object VanillaSaveWriter {
         return bytes
     }
 
-    private fun shipDisplayText(player: Ship) = player.type.shipTitle
-
     /**
      * Whether there is an event ship (mu) and the encounter: the ship event's seed, the surrender,
      * escape, destroyed, dead crew, got away and last event ids, whether
@@ -345,9 +342,8 @@ object VanillaSaveWriter {
 
     private fun writeShip(w: VanillaSaveByteWriter, game: InGameState, ship: Ship) {
         w.string(ship.name)
-        val title = ship.type.shipTitle
         // Vanilla's other ships all have this name
-        w.string(if (ship !== game.player) "should not be seen" else if (title != null) game.translator[title] else ship.name)
+        w.string(if (ship !== game.player) "should not be seen" else ship.displayTitle(game.translator))
         w.string(ship.type.img)
 
         // Vanilla writes ONE (race, name) pair PER CREW MEMBER (with the
