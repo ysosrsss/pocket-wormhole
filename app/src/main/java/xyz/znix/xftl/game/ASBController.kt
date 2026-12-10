@@ -3,6 +3,11 @@ package xyz.znix.xftl.game
 import xyz.znix.xftl.AnimationSpec
 import xyz.znix.xftl.Animations
 import xyz.znix.xftl.SILFontLoader
+import xyz.znix.xftl.environment.AsteroidEnvironment
+import xyz.znix.xftl.environment.NebulaEnvironment
+import xyz.znix.xftl.environment.PulsarEnvironment
+import xyz.znix.xftl.environment.SunEnvironment
+import xyz.znix.xftl.rendering.FixedStandardTooltip
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.math.ConstPoint
@@ -221,18 +226,56 @@ class ASBController(private val game: InGameState) {
      * stretched backglow beneath, plus the "ASB TARGET LOCKED!" banner
      * while a damaging shot is imminent.
      */
-    @Suppress("UNUSED_PARAMETER")
     fun renderWarnings(g: Graphics) {
-        val target = armedTarget ?: return
+        val target = armedTarget
+        if (target == null) {
+            renderEnvironmentWarning(g)
+            return
+        }
 
         val friendly = target == ASBTarget.ENEMY
         val icon = if (friendly) iconGreen else iconRed
         icon.draw(ICON_X - icon.width / 2f, ICON_Y.toFloat())
 
         drawLabel(friendly)
+        hoverTooltip(g, icon.width, icon.height, when {
+            game.currentBeacon.isOvertaken -> "tooltip_PDS_FLEET"
+            target == ASBTarget.PLAYER -> "tooltip_PDS_PLAYER"
+            target == ASBTarget.ENEMY -> "tooltip_PDS_ENEMY"
+            else -> "tooltip_PDS_ALL"
+        })
 
         if (salvoTimer in 0f..LOCKED_BANNER_TIME || debugBannerTimer > 0f)
             drawLockedBanner()
+    }
+
+    /**
+     * Vanilla's hazard icon for the beacon's environment (asteroids, a
+     * star, a pulsar, a nebula or an ion storm), in the same place as the
+     * ASB's, with the DANGER! label and the hazard's tooltip.
+     */
+    private fun renderEnvironmentWarning(g: Graphics) {
+        val (image, tooltip) = when (val env = game.currentBeacon.getEnvironment(game)) {
+            is AsteroidEnvironment -> "danger_asteroids" to "tooltip_asteroids"
+            is SunEnvironment -> "danger_star" to "tooltip_sun"
+            is PulsarEnvironment -> "danger_pulsar" to "tooltip_pulsar"
+            is NebulaEnvironment -> if (env.ionStorm) "danger_storm" to "tooltip_storm" else "danger_nebula" to "tooltip_nebula"
+            else -> return
+        }
+        val icon = game.getImg("img/warnings/$image.png")
+        icon.draw(ICON_X - icon.width / 2f, ICON_Y.toFloat())
+        drawLabel(false)
+        hoverTooltip(g, icon.width, icon.height, tooltip)
+    }
+
+    private val tooltips = HashMap<String, FixedStandardTooltip>()
+
+    private fun hoverTooltip(g: Graphics, width: Int, height: Int, key: String) {
+        val input = game.input ?: return
+        val x = input.mouseX
+        val y = input.mouseY
+        if (x in ICON_X - width / 2 until ICON_X + width / 2 && y in ICON_Y until ICON_Y + height)
+            g.tooltip = tooltips.getOrPut(key) { FixedStandardTooltip(game, key) }
     }
 
     private fun drawLabel(friendly: Boolean) {
