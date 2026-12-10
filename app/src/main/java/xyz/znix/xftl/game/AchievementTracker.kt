@@ -213,6 +213,7 @@ class AchievementTracker(private val game: InGameState) {
         if (drone.type in OFFENSIVE_DRONES) {
             bump("offensive_drone")
             fight.otherWeaponUsed = true
+            fight.offensiveDroneUsed = true
         }
     }
 
