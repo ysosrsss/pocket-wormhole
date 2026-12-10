@@ -5,6 +5,7 @@ import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.math.IPoint
 import xyz.znix.xftl.math.Point
 import xyz.znix.xftl.rendering.Colour
+import xyz.znix.xftl.rendering.FixedStandardTooltip
 import xyz.znix.xftl.rendering.Graphics
 import xyz.znix.xftl.sys.GameContainer
 import xyz.znix.xftl.sys.PlatformSpecific
@@ -12,6 +13,9 @@ import kotlin.math.roundToInt
 
 class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
     companion object {
+        // The enemy panel's system icons, as hovered (box space).
+        private const val ICON_HOVER = 26
+
         private const val FLY_OUT_TIME = 1.2f
         private const val FLY_OUT_SCALE_END = 0.35f
 
@@ -358,6 +362,15 @@ class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
             val roomPowerVisible = powerVisible || sys.hackedBy?.isPoweredUp == true
 
             sys.drawIconAndPower(game, g, false, roomPowerVisible, false, x, y)
+
+            // Vanilla's enemy-system tooltip, over the icon.
+            val input = game.input
+            if (input != null) {
+                val mx = (input.mouseX - anchorX) / scale
+                val my = (input.mouseY - anchorY) / scale
+                if (mx >= x && mx < x + ICON_HOVER && my >= y && my < y + ICON_HOVER)
+                    enemySystemTooltip(sys.codename)?.let { g.tooltip = it }
+            }
         }
 
         g.popTransform()
@@ -368,6 +381,17 @@ class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
         // is scaled down on touch layouts.
         val centreX = (anchorX + scale * box.width / 2).roundToInt()
         drawEscapeWarning(centreX, vanillaBoxY - 10)
+    }
+
+    private val enemyTooltips = HashMap<String, FixedStandardTooltip?>()
+
+    /** Vanilla's tooltip_<system>_enemy, in its touch wording where there is one. */
+    private fun enemySystemTooltip(codename: String): FixedStandardTooltip? = enemyTooltips.getOrPut(codename) {
+        val keys = listOfNotNull(
+            if (PlatformSpecific.INSTANCE.isTouchUi) "tooltip_${codename}_touch_enemy" else null,
+            "tooltip_${codename}_enemy"
+        )
+        keys.firstOrNull { game.translator.translations.containsKey(it) }?.let { FixedStandardTooltip(game, it) }
     }
 
     private fun drawStatus(x: Int, classY: Int, isHostile: Boolean) {
