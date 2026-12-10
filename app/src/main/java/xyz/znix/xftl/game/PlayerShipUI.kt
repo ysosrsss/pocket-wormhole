@@ -2588,6 +2588,11 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         pauseWindow = OptionsWindow(game) { showPauseWindow() }
     }
 
+    /** The pause menu's CONTROLS: the hotkeys, back to the pause menu when closed. */
+    fun showControlsWindow() {
+        pauseWindow = HotkeysWindow(game) { showPauseWindow() }
+    }
+
     fun showKeybindWindow() {
         // Switch back to the options window when it's closed, that's how
         // vanilla behaves.

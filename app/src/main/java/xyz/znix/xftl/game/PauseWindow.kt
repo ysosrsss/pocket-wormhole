@@ -291,7 +291,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     }
 
     private fun controlsClicked() {
-        // TODO implement
+        game.shipUI.showControlsWindow()
     }
 
     private fun quitClicked() {
