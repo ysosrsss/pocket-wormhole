@@ -1,7 +1,6 @@
 package xyz.znix.xftl.hangar
 
 import xyz.znix.xftl.Constants
-import xyz.znix.xftl.SILFontLoader
 import xyz.znix.xftl.crew.CrewBlueprint
 import xyz.znix.xftl.crew.CrewPreset
 import xyz.znix.xftl.f
@@ -16,17 +15,14 @@ import xyz.znix.xftl.sys.PlatformSpecific
  * shows arrows to change their look, ACCEPT hides them again. The run
  * starts with this crew (see [SelectShipState.crew]).
  *
- * Vanilla's box is wider; ours fits the space left of the DRONES panel,
- * keeping vanilla's 2x2 grid of 100px slots.
+ * The slots sit where vanilla's do, in [EquipmentPanel]'s CREW part.
  */
 class CrewBox(val state: SelectShipState) {
     private val nameFont = state.getFont("JustinFont10")
-    // The same title tab as the hangar's other panels.
-    private val titleTab = state.getImg("img/map/side_beaconmap.png")
-    private val titleFont = SILFontLoader(state.fontHL2).apply { scale = 2f }
     private val buttonFont = state.getFont("JustinFont8")
     private val arrow = state.getImg("img/customizeUI/button_crewarrow_off.png")
     private val arrowHover = state.getImg("img/customizeUI/button_crewarrow_selected.png")
+    private val emptySlot = state.getImg("img/upgradeUI/Equipment/box_crew_off.png")
 
     private val customizeText = state.translator.translations["crewbox_customize"] ?: "CUSTOMIZE"
     private val acceptText = state.translator.translations["crewbox_accept"] ?: "ACCEPT"
@@ -50,17 +46,12 @@ class CrewBox(val state: SelectShipState) {
         customizing = -1
     }
 
+    /** The slots, in the CREW part of [EquipmentPanel], which draws the frame. */
     fun draw(g: Graphics) {
-        state.windowRenderer.renderWithTitleTab(
-            g, titleTab, titleFont,
-            FRAME_X, FRAME_Y, FRAME_W, FRAME_H,
-            state.translator["hangar_frame_crew"]
-        )
-
         hovered = null
         for (i in 0 until SLOTS) {
-            val sx = FRAME_X + SLOT_X + (i % 2) * SLOT_STEP_X
-            val sy = FRAME_Y + SLOT_Y + (i / 2) * SLOT_STEP_Y
+            val sx = SLOT_X + (i % 2) * SLOT_STEP_X
+            val sy = SLOT_Y + (i / 2) * SLOT_STEP_Y
             val member = state.crew.getOrNull(i)
             if (member == null) {
                 drawEmptySlot(g, sx, sy)
@@ -71,18 +62,17 @@ class CrewBox(val state: SelectShipState) {
     }
 
     private fun drawEmptySlot(g: Graphics, sx: Int, sy: Int) {
-        g.colour = EMPTY_BORDER
-        g.drawRect(sx, sy, SLOT_W - 1, PORTRAIT_H + 1)
-        g.drawRect(sx, sy + NAME_Y, SLOT_W - 1, NAME_H - 1)
+        emptySlot.draw(sx, sy)
     }
 
     private fun drawSlot(g: Graphics, i: Int, sx: Int, sy: Int, member: CrewPreset) {
         val race = state.blueprints[member.race] as? CrewBlueprint
 
+        // Vanilla's rounded white slot, its portrait box and name strip.
         g.colour = SLOT_WHITE
-        g.fillRect(sx, sy, SLOT_W, SLOT_H)
+        xyz.znix.xftl.game.Buttons.drawRounded(g, sx, sy, SLOT_W, SLOT_H, 3)
         g.colour = PORTRAIT_BG
-        g.fillRect(sx + 2, sy + 1, SLOT_W - 4, PORTRAIT_H)
+        xyz.znix.xftl.game.Buttons.drawRounded(g, sx + 2, sy + 2, SLOT_W - 4, PORTRAIT_H, 2)
 
         if (race != null)
             drawPortrait(race, member.colour, sx + SLOT_W / 2, sy + 1 + PORTRAIT_H / 2, 2)
@@ -109,21 +99,21 @@ class CrewBox(val state: SelectShipState) {
         val nameHover = isHovering(sx, ny, SLOT_W, NAME_H)
         if (nameHover) hovered = i to Part.NAME
         g.colour = NAME_BG
-        g.fillRect(sx + 2, ny, SLOT_W - 4, NAME_H)
+        xyz.znix.xftl.game.Buttons.drawRounded(g, sx + 2, ny, SLOT_W - 4, NAME_H, 2)
         val caret = editingIndex == i && (System.currentTimeMillis() / 500) % 2 == 0L
         val nameColour = if (editingIndex == i || nameHover) Constants.UI_BUTTON_HOVER else SLOT_WHITE
-        nameFont.drawStringCentred(sx.f, ny + 11f, SLOT_W.f, member.name + if (caret) "_" else "", nameColour)
+        nameFont.drawStringCentred(sx.f, ny + 12f, SLOT_W.f, member.name + if (caret) "_" else "", nameColour)
 
         // CUSTOMIZE / ACCEPT.
         val by = sy + BUTTON_Y
         val buttonHover = isHovering(sx, by, SLOT_W, BUTTON_H)
         if (buttonHover) hovered = i to Part.BUTTON
-        g.colour = if (buttonHover) Constants.UI_BUTTON_HOVER else SLOT_WHITE
-        g.fillRect(sx + 4, by + 1, SLOT_W - 8, BUTTON_H - 2)
         g.colour = NAME_BG
-        g.drawRect(sx + 3, by, SLOT_W - 7, BUTTON_H - 1)
+        xyz.znix.xftl.game.Buttons.drawRounded(g, sx + 3, by, SLOT_W - 6, BUTTON_H, 3)
+        g.colour = if (buttonHover) Constants.UI_BUTTON_HOVER else SLOT_WHITE
+        xyz.znix.xftl.game.Buttons.drawRounded(g, sx + 5, by + 2, SLOT_W - 10, BUTTON_H - 4, 2)
         val text = if (customizing == i) acceptText else customizeText
-        buttonFont.drawStringCentred(sx.f, by + 12f, SLOT_W.f, text, NAME_BG)
+        buttonFont.drawStringCentred(sx.f, by + 13f, SLOT_W.f, text, NAME_BG)
     }
 
     /** Draws a crewmember's portrait centred on (cx, cy), with their colours. */
@@ -238,29 +228,22 @@ class CrewBox(val state: SelectShipState) {
 
         private const val SLOTS = 4
 
-        // Left of the DRONES panel, as low as it.
-        const val FRAME_X = 4
-        const val FRAME_Y = 490
-        const val FRAME_W = 218
-        const val FRAME_H = 222
-
-        // Vanilla 1.6.14's slot: 100x84, a portrait, the name strip and
-        // the CUSTOMIZE button.
-        private const val SLOT_X = 7
-        private const val SLOT_Y = 32
-        private const val SLOT_STEP_X = 104
-        private const val SLOT_STEP_Y = 92
+        // Vanilla 1.6.14's slots in the CREW part of the bottom panel:
+        // 100x84, a portrait, the name strip and the CUSTOMIZE button.
+        private const val SLOT_X = 70
+        private const val SLOT_Y = 519
+        private const val SLOT_STEP_X = 160
+        private const val SLOT_STEP_Y = 93
         private const val SLOT_W = 100
-        private const val SLOT_H = 84
-        private const val PORTRAIT_H = 43
-        private const val NAME_Y = 48
-        private const val NAME_H = 14
-        private const val BUTTON_Y = 66
-        private const val BUTTON_H = 17
+        private const val SLOT_H = 87
+        private const val PORTRAIT_H = 45
+        private const val NAME_Y = 49
+        private const val NAME_H = 16
+        private const val BUTTON_Y = 67
+        private const val BUTTON_H = 18
 
         private val SLOT_WHITE = Colour(235, 245, 229)
         private val PORTRAIT_BG = Colour(123, 101, 100)
         private val NAME_BG = Colour(40, 36, 34)
-        private val EMPTY_BORDER = Colour(120, 125, 118)
     }
 }

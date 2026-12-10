@@ -92,10 +92,10 @@ class AdvancedEditionBox(val state: SelectShipState) {
     private fun text(key: String, fallback: String): String = state.translator.translations[key] ?: fallback
 
     companion object {
-        // Where vanilla puts the box: its top-left at (979, 406) on the
+        // Where vanilla puts the box: its top-left at (979, 384) on the
         // 1280x720 screen, measured from a 1.6.14 screenshot.
         private const val RIGHT_MARGIN = 34
-        private const val BOX_Y = 406
+        private const val BOX_Y = 384
 
         // Inside box_advanced.png: the title bar and the two button slots.
         private const val TITLE_X1 = 17

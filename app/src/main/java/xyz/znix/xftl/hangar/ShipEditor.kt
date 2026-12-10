@@ -84,6 +84,9 @@ class ShipEditor(val state: SelectShipState, val ship: EditableShip) {
 
     private var menu: EditorMenu? = null
 
+    /** The system, weapon and drone panels: only while editing the ship. */
+    var showPanels = true
+
     /**
      * Called to draw stuff on top of the edited ship.
      */
@@ -155,10 +158,12 @@ class ShipEditor(val state: SelectShipState, val ship: EditableShip) {
         val remainingRooms = HashSet(ship.rooms)
         val remainingDoors = HashSet(ship.doors)
 
-        newObjects += systemPalette
-        newObjects.addAll(systemPalette.systems)
-        weaponPanel.addObjects(newObjects)
-        dronePanel.addObjects(newObjects)
+        if (showPanels) {
+            newObjects += systemPalette
+            newObjects.addAll(systemPalette.systems)
+            weaponPanel.addObjects(newObjects)
+            dronePanel.addObjects(newObjects)
+        }
         creatingDoor?.let { newObjects += it }
 
         for (obj in objects) {

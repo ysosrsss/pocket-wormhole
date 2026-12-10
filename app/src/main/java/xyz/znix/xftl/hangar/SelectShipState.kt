@@ -134,6 +134,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     private val nameBox: ShipNameBox
     private val crewBox: CrewBox
     private val systemBars by lazy { SystemBars(this) }
+    private val equipmentPanel by lazy { EquipmentPanel(this) }
 
     /** Crew names for the run, from [nameManager]. */
     private val nameManager by lazy { CrewNameManager(datafile, "en") }
@@ -260,9 +261,11 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         startGameButton.draw(g)
         advancedBox.draw(g)
         achievementsBox.draw(g)
-        // The ship editor's panels take the bottom of the screen.
-        if (!isShipEdited)
+        // Vanilla's bottom panel; the ship editor has its own panels.
+        if (!isShipEdited) {
+            equipmentPanel.draw(g, current, editor)
             crewBox.draw(g)
+        }
 
         g.pushTransform()
         // Centre each ship's hull art at a fixed hangar point, measured
@@ -285,6 +288,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         editor.editorWidth = container.width - shipOffset.x
         editor.editorHeight = container.height - shipOffset.y
         editor.hideRooms = roomsHidden && !isShipEdited
+        editor.showPanels = isShipEdited
         editor.draw(g)
         if (!isShipEdited && !roomsHidden)
             drawCrewOnShip()
