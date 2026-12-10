@@ -401,6 +401,9 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
     private val shieldTooltip = FixedStandardTooltip(game, "tooltip_shieldDisplay")
     private val evasionTooltip = FixedStandardTooltip(game, "tooltip_evadeDisplay")
     private val oxygenTooltip = FixedStandardTooltip(game, "tooltip_oxygenDisplay")
+    private val reactorTooltip = FixedStandardTooltip(game, "tooltip_powerTotal")
+    private val subsystemsTooltip = FixedStandardTooltip(game, "tooltip_subsystems")
+    private val energyShieldTooltip = FixedStandardTooltip(game, "tooltip_energyShieldDisplay")
 
     private var lastHealth: Int = -1
 
@@ -1246,6 +1249,10 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         }
 
         drawSubSystems(gc)
+        subsystemsLabelBox?.let { (lx, ly) ->
+            if (mousePos.x in lx until lx + 130 && mousePos.y in ly + 5..ly + 30)
+                g.tooltip = subsystemsTooltip
+        }
 
         // Draw the buttons last, so they don't disappear for a frame
         // when they're updated.
@@ -1614,12 +1621,16 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         return Pair(boxX, boxY)
     }
 
+    /** Where the SUBSYSTEMS label was last drawn, for its tooltip. */
+    private var subsystemsLabelBox: Pair<Int, Int>? = null
+
     private fun drawSubSystems(gc: GameContainer) {
         val (boxX, boxY) = computeSubSysBox(gc)
 
         game.getImg("img/box_subsystems4.png").draw(boxX - 6, boxY - 6)
 
         // Draw the subsystems label
+        subsystemsLabelBox = boxX to boxY
         val label = game.translator["subsystems_label"]
         font.drawString(boxX + 7f, boxY + 23f, label, UI_TEXT_COLOUR_1)
 
@@ -1670,6 +1681,11 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
                 nextPowerIdx++
             }
+        }
+
+        // Vanilla's reactor tooltip, over the stack of power bars.
+        if (totalPower > 0 && mousePos.x in x - 4..x + 32 && mousePos.y in baseY - spacing * (totalPower - 1) - 2..baseY + barHeight + 2) {
+            g.tooltip = reactorTooltip
         }
 
         while (nextPowerIdx < totalPower) {
@@ -1990,7 +2006,9 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             shieldsWarning.draw(g)
         }
 
-        if (mousePos.x in 12..128 && mousePos.y in 50..77) {
+        if (ship.superShield != 0 && mousePos.x in 28..128 && mousePos.y in shieldY + 32..shieldY + 44) {
+            g.tooltip = energyShieldTooltip
+        } else if (mousePos.x in 12..128 && mousePos.y in 50..77) {
             g.tooltip = shieldTooltip
         }
 

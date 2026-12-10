@@ -225,6 +225,20 @@ object Buttons {
         private var firstUpdate = true
 
         private val tooltip = HotkeyDelayedTooltip(game, "jump_button")
+        private val blockedTooltips = HashMap<String, FixedStandardTooltip>()
+
+        /** Vanilla's tooltip for why the ship can't jump, or null if it can. */
+        private fun blockedTooltipKey(): String? {
+            val piloting = ship.piloting
+            val engines = ship.engines
+            return when {
+                piloting == null || piloting.undamagedEnergy <= 0 || piloting.isHackActive -> "tooltip_jump_noPiloting"
+                !(ship.isAutoScout || ship.isAutomated || piloting.isPilotPresent) -> "tooltip_jump_noCrew"
+                engines == null || engines.powerSupplied <= 0 || engines.isHackActive -> "tooltip_jump_noEngines"
+                ship.fuelCount <= 0 -> "tooltip_jump_noFuel"
+                else -> null
+            }
+        }
 
         override fun draw(g: Graphics) {
             val ftlX = pos.x + 6
@@ -332,7 +346,9 @@ object Buttons {
             fadeTime += game.renderingDeltaTime
 
             if (hovered) {
-                g.tooltip = tooltip
+                val blocked = blockedTooltipKey()
+                g.tooltip = if (blocked == null) tooltip
+                else blockedTooltips.getOrPut(blocked) { FixedStandardTooltip(game, blocked) }
             }
         }
 
