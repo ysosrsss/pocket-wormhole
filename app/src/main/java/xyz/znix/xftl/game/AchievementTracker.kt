@@ -60,6 +60,8 @@ class AchievementTracker(private val game: InGameState) {
 
     /** Unlock [id] in the profile, with a popup if it's new. */
     fun grant(id: String) {
+        // The tutorial earns nothing.
+        if (game.tutorial != null) return
         val profile = profile ?: return
         val table = game.content.achievements
         val ach = table.achievements[id] ?: return

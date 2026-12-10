@@ -175,6 +175,10 @@ public class InGameState extends MainGame.GameState {
     /** Earns achievements (and ship layouts) during the run. */
     public final AchievementTracker achievementTracker = new AchievementTracker(this);
 
+    /** The tutorial, when this run is one (see [MainGame.startTutorial]). */
+    @Nullable
+    public Tutorial tutorial;
+
     // Used for animation rendering only
     private float renderingDeltaTime;
 
@@ -248,8 +252,14 @@ public class InGameState extends MainGame.GameState {
         // The first run of a profile gets the vanilla tip appended to the
         // intro dialogue's text (issue #58) - it teaches how to open the
         // in-game menu, and vanilla renders it inside that dialogue.
+        // The tutorial starts with its own event instead of the sector's.
+        if (mainGame != null && mainGame.takeTutorialRequest()) {
+            tutorial = new Tutorial(this);
+            currentBeacon.setEvent(eventManager.get("TUTORIAL_START").resolve());
+        }
+
         String firstRunTip = null;
-        if (mainGame != null && !mainGame.getProfile().getFirstRunTipShown()) {
+        if (tutorial == null && mainGame != null && !mainGame.getProfile().getFirstRunTipShown()) {
             firstRunTip = getTranslator().get(PlatformSpecific.INSTANCE.isTouchUi()
                     ? "first_run_tip_ipad" : "first_run_tip_pc");
             mainGame.getProfile().markFirstRunTipShown();
@@ -1337,6 +1347,8 @@ public class InGameState extends MainGame.GameState {
                 setCurrentBeacon(target);
                 leaveCrewLostInJump();
                 achievementTracker.onArrived(target, newSector);
+                if (tutorial != null)
+                    tutorial.onArrived();
 
                 // Auto-save on arrival (after the beacon change has fully
                 // resolved), so a force-close can only cost the player the
@@ -1429,6 +1441,9 @@ public class InGameState extends MainGame.GameState {
             shipUI.escapePressed();
         }
 
+        if (tutorial != null)
+            tutorial.update(in.getMouseX(), in.getMouseY());
+
         boolean rightClicked = false;
 
         for (int i = 0; i < 3; i++) {
@@ -1453,10 +1468,14 @@ public class InGameState extends MainGame.GameState {
                     pressConsumedUi = false;
                 }
 
-                shipUI.mouseClick(i, in.getMouseX(), in.getMouseY(), playerShipOffset);
+                // The tutorial's CONTINUE button is over everything.
+                boolean tutorialClick = i == Input.MOUSE_LEFT_BUTTON && tutorial != null
+                        && tutorial.mouseClick(in.getMouseX(), in.getMouseY());
+                if (!tutorialClick)
+                    shipUI.mouseClick(i, in.getMouseX(), in.getMouseY(), playerShipOffset);
 
                 if (i == Input.MOUSE_LEFT_BUTTON) {
-                    pressConsumedUi = shipUI.getLastClickConsumedUi();
+                    pressConsumedUi = tutorialClick || shipUI.getLastClickConsumedUi();
                 }
             } else if (prev && !now) {
                 shipUI.mouseUp(i, in.getMouseX(), in.getMouseY(), playerShipOffset);
@@ -1734,6 +1753,8 @@ public class InGameState extends MainGame.GameState {
         shipUI.renderMenus(container, g);
 
         achievementTracker.render(g);
+        if (tutorial != null)
+            tutorial.render(g);
 
         if (debugConsoleVisible) {
             g.setTooltip(null);
@@ -2925,8 +2946,8 @@ public class InGameState extends MainGame.GameState {
         if (victory)
             achievementTracker.onVictory();
 
-        // Count it in the profile's stats (vanilla's stats screen).
-        if (mainGame != null && player != null) {
+        // Count it in the profile's stats (vanilla's stats screen) - not the tutorial.
+        if (mainGame != null && player != null && tutorial == null) {
             String shipName = player.displayTitle(getTranslator());
             mainGame.getProfile().recordRun(new RunRecord(
                     shipName, player.getName(), getFinalScore(),

@@ -406,6 +406,9 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
     val isWindowOpen: Boolean get() = currentWindow != null || pauseWindow != null
 
+    /** The open window (event dialogue, ship screen...), for the tutorial. */
+    val openWindow: Window? get() = currentWindow
+
     private val lastResources = ResourceSet()
     private val resourceDeltaAnimations = ArrayList<ResourceDeltaText>()
 

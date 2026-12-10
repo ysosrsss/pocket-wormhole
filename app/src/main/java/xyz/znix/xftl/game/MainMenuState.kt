@@ -26,7 +26,7 @@ import xyz.znix.xftl.sys.XftlResources
  * Vanilla-look layout: the logo in the top-right and a column of menu
  * buttons under it, right-aligned. 'Continue' is greyed out without a
  * saved run to resume; STATS opens the [ProfilePanel]; CREDITS scrolls the
- * credits roll ([MenuCredits]); the tutorial isn't there yet, greyed out.
+ * credits roll ([MenuCredits]); TUTORIAL starts [Tutorial].
  */
 class MainMenuState(private val main: MainGame, private val datafile: Datafile) : MainGame.GameState() {
     private val resourceContext = ResourceContext()
@@ -89,6 +89,7 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
                 "stats" -> ({ openProfilePanel() })
                 "options" -> ({ openSettingsPanel() })
                 "credits" -> ({ openCredits() })
+                "tutorial" -> ({ main.startTutorial() })
                 else -> null
             }
             buttons.add(makeButton(name, y, action))
