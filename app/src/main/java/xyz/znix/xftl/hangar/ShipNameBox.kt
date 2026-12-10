@@ -29,6 +29,9 @@ class ShipNameBox(val state: SelectShipState) {
     private var hoverButton = false
     private var hoverName = false
 
+    /** The mouse is over RENAME or the name, while not typing: vanilla's tooltip_rename. */
+    val showsRenameTooltip: Boolean get() = (hoverButton || hoverName) && !editing
+
     fun draw(g: Graphics) {
         frame.draw(BOX_X, BOX_Y)
 

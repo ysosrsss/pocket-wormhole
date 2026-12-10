@@ -314,6 +314,8 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
 
         // Over the ship's hull, which reaches the top of the screen.
         nameBox.draw(g)
+        if (nameBox.showsRenameTooltip)
+            equipmentPanel.showTooltip(translator["tooltip_rename"], "")
         editFileControls.draw(g)
         mainMenuButton?.draw(g)
 

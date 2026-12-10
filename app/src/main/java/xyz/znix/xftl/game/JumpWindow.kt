@@ -8,6 +8,7 @@ import xyz.znix.xftl.math.Direction
 import xyz.znix.xftl.math.IPoint
 import xyz.znix.xftl.math.Point
 import xyz.znix.xftl.rendering.Colour
+import xyz.znix.xftl.rendering.FixedStandardTooltip
 import xyz.znix.xftl.rendering.Graphics
 import xyz.znix.xftl.rendering.Image
 import xyz.znix.xftl.sector.Beacon
@@ -129,6 +130,8 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
 
     private val noFuelImage = game.getImg("img/map/map_fuel_text_nofuel.png")
     private val waitDistressFrame = game.getImg("img/map/side_wait_distress.png")
+    private val waitTooltip = FixedStandardTooltip(game, "tooltip_map_wait")
+    private val distressTooltip = FixedStandardTooltip(game, "tooltip_map_distress")
     private val fuelDistressFlashLight = game.getImg("img/map/side_distressbeacon_redlight.png")
 
     private val beaconOffset = Point(-beaconYellow.width / 2, -beaconYellow.height / 2)
@@ -793,12 +796,17 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
             }
         } else {
             // Wait button
-            buttons += Buttons.BasicButton(
+            buttons += object : Buttons.BasicButton(
                 game,
                 ConstPoint(waitButtonX, frameY + 9), ConstPoint(waitButtonWidth, 36),
-                waitText, 4, font, 27
+                waitText, 4, font, 27,
+                { waitOutOfFuel() }
             ) {
-                waitOutOfFuel()
+                override fun draw(g: Graphics) {
+                    super.draw(g)
+                    if (hovered)
+                        g.tooltip = waitTooltip
+                }
             }
 
             // Toggle distress beacon
@@ -823,6 +831,9 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                     }
 
                     font.drawStringCentred(pos.x.f, pos.y + 27f, size.x.f, label, Constants.JUMP_DISABLED_TEXT)
+
+                    if (hovered)
+                        g.tooltip = distressTooltip
                 }
 
                 override fun click(button: Int) {
