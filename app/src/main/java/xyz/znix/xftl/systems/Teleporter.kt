@@ -102,6 +102,7 @@ class Teleporter(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             for (crew in ourCrew) {
                 crew.teleportAnimatedTo(command.room)
             }
+            ship.sys.achievementTracker.onTeleported(ship)
 
             ship.crewAI.onCrewTeleportedOut()
         } else {

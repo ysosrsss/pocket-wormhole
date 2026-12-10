@@ -439,6 +439,7 @@ abstract class AbstractCrew(
             // we need to call out when that happens.
             if (currentAction != Action.DYING) {
                 onStartedDying()
+                game.achievementTracker.onCrewStartedDying(this)
             }
 
             if (!hasDyingAnimation) {

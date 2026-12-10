@@ -172,6 +172,28 @@ class SaveProfile private constructor() {
         dirty = true
     }
 
+    /**
+     * The ship families (by their type A ship) whose layout C is unlocked:
+     * vanilla's "Get to Sector 8 with the <ship> Type B and Advanced Mode
+     * enabled". Layout B needs no record: it's unlocked by two of the
+     * ship's three achievements.
+     */
+    private val unlockedLayoutC = HashSet<String>()
+
+    fun isLayoutCUnlocked(family: ShipFamily): Boolean = family.ships[0] in unlockedLayoutC
+
+    /** Returns true if it wasn't unlocked yet. */
+    fun unlockLayoutC(family: ShipFamily): Boolean {
+        if (!unlockedLayoutC.add(family.ships[0]))
+            return false
+        dirty = true
+        return true
+    }
+
+    /** Layout B: two of the family's three achievements, like vanilla. */
+    fun isLayoutBUnlocked(family: ShipFamily, table: Achievement.AchievementTable): Boolean =
+        family.achievements.count { id -> table.achievements[id]?.let { getAchievement(it) } != null } >= 2
+
     fun getShipUnlock(shipFamily: ShipFamily): AchievementUnlockInfo? {
         requireNotNull(shipFamily.unlockId)
         return unlockedShips[shipFamily.unlockId]
@@ -246,6 +268,9 @@ class SaveProfile private constructor() {
             elem.setAttribute("diff", info.difficulty.name)
         }
 
+        for (ship in unlockedLayoutC)
+            root.addContent(Element("layoutC").setAttribute("ship", ship))
+
         for ((hotkey, button) in keybinds) {
             val elem = Element("hotkey")
             root.addContent(elem)
@@ -319,6 +344,9 @@ class SaveProfile private constructor() {
                 Difficulty.valueOf(difficultyName)
             )
         }
+
+        for (elem in root.getChildren("layoutC"))
+            elem.getAttributeValue("ship")?.let { unlockedLayoutC += it }
 
         for (elem in root.getChildren("hotkey")) {
             val action: String = elem.getAttributeValue("action")

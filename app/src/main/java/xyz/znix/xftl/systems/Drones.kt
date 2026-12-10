@@ -158,6 +158,7 @@ class Drones(blueprint: SystemBlueprint) : MainSystem(blueprint) {
 
                 info.instance = info.type.makeInstance()
                 info.instance!!.init(ship)
+                ship.sys.achievementTracker.onDroneLaunched(ship, info.type)
 
                 // We should only play the launch sound when unpaused, both
                 // to match vanilla and to only play the sound once if multiple

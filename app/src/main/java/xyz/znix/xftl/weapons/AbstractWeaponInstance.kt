@@ -146,6 +146,8 @@ abstract class AbstractWeaponInstance(val type: AbstractWeaponBlueprint, val shi
         timeCharged = 0f
         extraCharges = 0
 
+        ship.sys.achievementTracker.onWeaponFired(ship, type.missilesUsed)
+
         // Count up
         if (type.boost != null) {
             chainCount = (chainCount + 1).coerceIn(0..type.boost.maxCount)

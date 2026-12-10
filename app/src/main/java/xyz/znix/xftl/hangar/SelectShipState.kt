@@ -561,12 +561,29 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
      * currentShipNeedsAe).
      */
     fun isShipSelectable(shipName: String): Boolean {
-        return isShipUnlocked(shipName)
+        return isShipUnlocked(shipName) && isLayoutUnlocked(shipName)
+    }
+
+    /**
+     * Vanilla's layout unlocks: B for two of the ship's three achievements,
+     * C for reaching sector 8 with layout B and Advanced Edition content
+     * on. UNLOCK ALL (in STATS) opens them all, like the ships.
+     */
+    fun isLayoutUnlocked(shipName: String): Boolean {
+        val family = shipFamilies.byShipId[shipName] ?: return true
+        val profile = main.profile
+        if (profile.allShipsUnlocked)
+            return true
+        return when (family.ships.indexOf(shipName)) {
+            1 -> profile.isLayoutBUnlocked(family, achievementTable)
+            2 -> profile.isLayoutCUnlocked(family)
+            else -> true
+        }
     }
 
     /** Whether a run can be started with this ship, with the current AE setting. */
     private fun isShipPlayable(shipName: String): Boolean {
-        return (advancedEdition || shipName in nonAeShips) && isShipUnlocked(shipName)
+        return (advancedEdition || shipName in nonAeShips) && isShipSelectable(shipName)
     }
 
     fun isFamilyUnlocked(family: ShipFamily): Boolean {

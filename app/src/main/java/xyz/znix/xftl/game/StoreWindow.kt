@@ -881,6 +881,7 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
             buySound.play()
 
             buy()
+            game.achievementTracker.onStoreBought(this is RepairButton)
         }
 
         abstract fun drawInfoPanel(g: Graphics)

@@ -45,11 +45,16 @@ object VanillaProfileSync {
 
         var newShips = 0
         for (family in families.families) {
-            if (family.unlockId == null)
-                continue
             val baseShip = family.ships.firstOrNull() ?: continue
             val slot = VanillaProfile.SHIPS.indexOf(baseShip)
             if (slot == -1)
+                continue
+
+            // Layout C, earned by reaching sector 8 with layout B.
+            if (imported.unlockedC[slot])
+                profile.unlockLayoutC(family)
+
+            if (family.unlockId == null)
                 continue
 
             // Unlocked by its quest or otherwise (vanilla also unlocks ships
@@ -94,6 +99,8 @@ object VanillaProfileSync {
             val slot = VanillaProfile.SHIPS.indexOf(family.ships.firstOrNull())
             if (slot != -1 && family.unlockId != null && family.isReallyUnlocked(profile))
                 out.unlockedA[slot] = true
+            if (slot != -1 && profile.isLayoutCUnlocked(family))
+                out.unlockedC[slot] = true
         }
 
         addRuns(out.stats, profile.runs.drop(profile.runsExported))

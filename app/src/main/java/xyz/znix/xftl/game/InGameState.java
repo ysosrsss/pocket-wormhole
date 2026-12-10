@@ -172,6 +172,9 @@ public class InGameState extends MainGame.GameState {
      */
     public final Map<String, Integer> vanillaStateVars = new HashMap<>();
 
+    /** Earns achievements (and ship layouts) during the run. */
+    public final AchievementTracker achievementTracker = new AchievementTracker(this);
+
     // Used for animation rendering only
     private float renderingDeltaTime;
 
@@ -1314,8 +1317,10 @@ public class InGameState extends MainGame.GameState {
             if (playerJumpOut == 0 && jumpOutTarget != null) {
                 Beacon target = jumpOutTarget;
                 jumpOutTarget = null;
+                boolean newSector = currentBeacon.getSector() != target.getSector();
                 setCurrentBeacon(target);
                 leaveCrewLostInJump();
+                achievementTracker.onArrived(target, newSector);
 
                 // Auto-save on arrival (after the beacon change has fully
                 // resolved), so a force-close can only cost the player the
@@ -1712,6 +1717,8 @@ public class InGameState extends MainGame.GameState {
 
         shipUI.renderMenus(container, g);
 
+        achievementTracker.render(g);
+
         if (debugConsoleVisible) {
             g.setTooltip(null);
             getDebugConsole().render(container, g);
@@ -1805,6 +1812,9 @@ public class InGameState extends MainGame.GameState {
         player.update(dt);
 
         updatePlayerCrew();
+
+        if (!runEnded)
+            achievementTracker.update(dt);
 
         checkForGameOver();
 
@@ -2349,6 +2359,7 @@ public class InGameState extends MainGame.GameState {
                 Event event = eventManager.get("BOSS_AUTOMATED").resolve();
                 showEventDialogue(event, Random.Default.nextInt());
             } else {
+                achievementTracker.onEnemyCrewKilled();
                 boolean deadCrewDialogueShown = false;
                 if (enemy.getSpec() != null) {
                     IEvent event = enemy.getSpec().getDeadCrew();
@@ -2895,6 +2906,9 @@ public class InGameState extends MainGame.GameState {
 
         runEnded = true;
 
+        if (victory)
+            achievementTracker.onVictory();
+
         // Count it in the profile's stats (vanilla's stats screen).
         if (mainGame != null && player != null) {
             String shipName = player.displayTitle(getTranslator());
@@ -2903,6 +2917,7 @@ public class InGameState extends MainGame.GameState {
                     currentBeacon.getSector().getSectorNumber() + 1, victory, difficulty,
                     enableAdvancedEdition, scoreShipsDefeated, scoreBeaconsVisited, scoreScrapCollected, scoreCrewHired
             ));
+            achievementTracker.onRunRecorded();
         }
 
         if (mainGame != null) {

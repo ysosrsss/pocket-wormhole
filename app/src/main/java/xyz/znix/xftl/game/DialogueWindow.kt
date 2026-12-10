@@ -218,6 +218,7 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             if (oldStatus == null) {
                 shipUnlockSound.play()
                 extraText += "\n\n" + game.translator["unlock_ship_$unlockShip"]
+                game.achievementTracker.onShipUnlocked()
             }
         }
 
@@ -952,6 +953,11 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         // Block the selection of disabled options
         if (!isConditionsSatisfied(choice))
             return
+
+        // A blue option thanks to a crewmember's race (ACH_FED_DIPLOMACY).
+        val req = choice.choice?.req
+        if (req != null && playerShip.crew.any { it.codename == req })
+            game.achievementTracker.onBlueOption()
 
         // Add any resources the currently-visible event dropped.
         if (event !== resumedEvent)
