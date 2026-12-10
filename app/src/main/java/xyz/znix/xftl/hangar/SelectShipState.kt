@@ -5,6 +5,9 @@ import xyz.znix.xftl.sys.XftlResources
 import org.jdom2.JDOMException
 import org.jdom2.input.SAXBuilder
 import xyz.znix.xftl.*
+import xyz.znix.xftl.crew.CrewBlueprint
+import xyz.znix.xftl.crew.CrewNameManager
+import xyz.znix.xftl.crew.CrewPreset
 import xyz.znix.xftl.game.Achievement
 import xyz.znix.xftl.game.Difficulty
 import xyz.znix.xftl.game.MainGame
@@ -129,6 +132,16 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     private val startGameButton: StartGameButton
     private val advancedBox: AdvancedEditionBox
     private val nameBox: ShipNameBox
+    private val crewBox: CrewBox
+
+    /** Crew names for the run, from [nameManager]. */
+    private val nameManager by lazy { CrewNameManager(datafile, "en") }
+
+    /**
+     * The starting crew shown in the CREW box, in the blueprint's crew
+     * order. New names and looks for every ship chosen, like vanilla.
+     */
+    val crew: MutableList<CrewPreset> = ArrayList()
     private val achievementsBox: ShipAchievementsBox
     private val mainMenuButton: MainMenuButton?
 
@@ -157,6 +170,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         startGameButton = StartGameButton(this)
         advancedBox = AdvancedEditionBox(this)
         nameBox = ShipNameBox(this)
+        crewBox = CrewBox(this)
         achievementsBox = ShipAchievementsBox(this)
         editFileControls = EditFileControls(this)
         mainMenuButton = if (PlatformSpecific.INSTANCE.isTouchUi)
@@ -245,6 +259,9 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         startGameButton.draw(g)
         advancedBox.draw(g)
         achievementsBox.draw(g)
+        // The ship editor's panels take the bottom of the screen.
+        if (!isShipEdited)
+            crewBox.draw(g)
 
         g.pushTransform()
         // Centre each ship's hull art at a fixed hangar point, measured
@@ -303,8 +320,10 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         }
 
         // While a name is being typed, a click only finishes it.
-        val wasTyping = nameBox.editing
+        val wasTyping = nameBox.editing || crewBox.editing
         if (nameBox.mouseClicked(button) || wasTyping)
+            return
+        if (!isShipEdited && crewBox.mouseClicked(button))
             return
 
         startGameButton.mouseClicked(button)
@@ -367,7 +386,15 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     private var typingJustEnded = false
 
     override fun keyPressed(key: Int, c: Char) {
-        if (shipListVisible || !nameBox.editing)
+        if (shipListVisible)
+            return
+        if (crewBox.editing) {
+            crewBox.keyPressed(key, c)
+            if (!crewBox.editing)
+                typingJustEnded = true
+            return
+        }
+        if (!nameBox.editing)
             return
         nameBox.keyPressed(key, c)
         if (!nameBox.editing)
@@ -377,7 +404,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
     override fun keyReleased(key: Int, c: Char) {
         // The name box takes the keys while a name is being typed (Esc
         // there finishes the name rather than leaving the hangar).
-        if (nameBox.editing || typingJustEnded) {
+        if (nameBox.editing || crewBox.editing || typingJustEnded) {
             typingJustEnded = false
             return
         }
@@ -466,7 +493,9 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         // A ship edited in the hangar can use any system, AE ones included,
         // so it always gets the AE content to find their blueprints.
         val title = shipTitle.takeIf { it != defaultShipTitle() }
-        main.startNewGame(currentBlueprint.name, selected, editedShip, advancedEdition || editedShip != null, title)
+        main.startNewGame(
+            currentBlueprint.name, selected, editedShip, advancedEdition || editedShip != null, title, crew.toList()
+        )
     }
 
     fun startEditingShip() {
@@ -485,6 +514,17 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         updateTypeButtons(blueprint)
         shipTitle = defaultShipTitle()
         achievementsBox.shipChanged(shipFamilies.byShipId[blueprint.name])
+        generateCrew(blueprint)
+        crewBox.shipChanged()
+    }
+
+    /** A random crew for the ship, like the one vanilla shows. */
+    private fun generateCrew(blueprint: ShipBlueprint) {
+        crew.clear()
+        for (spec in blueprint.initialCrew) {
+            val race = blueprints.getOrNull(spec.race) as? CrewBlueprint ?: continue
+            repeat(spec.amount) { crew += CrewPreset.random(race, nameManager) }
+        }
     }
 
     /** Update the A/B/C variant buttons for the given ship. */

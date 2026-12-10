@@ -608,22 +608,8 @@ class LivingCrewInfo(
     companion object {
         @JvmStatic
         fun generateRandom(race: CrewBlueprint, game: InGameState): LivingCrewInfo {
-            val isMale = when {
-                race.name != "human" -> null // Aliens are genderless
-                else -> Random.nextBoolean()
-            }
-            val colour: Int = when {
-                race.numberOfColours == 0 -> 0
-
-                // For humans, make sure we set the crew's visual gender to match their name.
-                isMale == true -> Random.nextInt(race.baseNumberOfColours)
-                isMale == false -> Random.nextInt(race.baseNumberOfColours) + race.baseNumberOfColours
-
-                else -> Random.nextInt(race.numberOfColours) // Aliens
-            }
-
-            val name = game.nameManager.getForGender(isMale, Random.Default)
-            return LivingCrewInfo(game, race, name, colour)
+            val preset = CrewPreset.random(race, game.nameManager)
+            return LivingCrewInfo(game, race, preset.name, preset.colour)
         }
 
         fun generateWithName(race: CrewBlueprint, game: InGameState, name: String): LivingCrewInfo {

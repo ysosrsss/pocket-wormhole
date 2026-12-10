@@ -1,5 +1,7 @@
 package xyz.znix.xftl.game;
 
+import xyz.znix.xftl.crew.CrewPreset;
+import java.util.List;
 import org.jdom2.Document;
 import org.jdom2.JDOMException;
 import org.jdom2.input.SAXBuilder;
@@ -276,18 +278,19 @@ public class MainGame implements Game {
     }
 
     public void startNewGame(@NotNull String shipName, Difficulty difficulty, EditableShip customised, boolean advancedEdition) {
-        startNewGame(shipName, difficulty, customised, advancedEdition, null);
+        startNewGame(shipName, difficulty, customised, advancedEdition, null, null);
     }
 
     /**
      * Start a run. [shipTitle] is the name the player gave the ship in the
-     * hangar, or null to keep the blueprint's.
+     * hangar, or null to keep the blueprint's. [crew] is the crew from the
+     * hangar's CREW box, or null for a random one.
      */
     public void startNewGame(@NotNull String shipName, Difficulty difficulty, EditableShip customised, boolean advancedEdition,
-                             @Nullable String shipTitle) {
+                             @Nullable String shipTitle, @Nullable List<CrewPreset> crew) {
         // A new run replaces any saved one
         deleteRunSave();
-        InGameState inGameState = new InGameState(this, getGameContent(advancedEdition), shipName, difficulty, customised);
+        InGameState inGameState = new InGameState(this, getGameContent(advancedEdition), shipName, difficulty, customised, crew);
         inGameState.getPlayer().setCustomTitle(shipTitle);
         setCurrentState(inGameState);
         // Saved right away: otherwise there's no save until the first jump.
@@ -297,7 +300,7 @@ public class MainGame implements Game {
     public void restartGame() {
         InGameState state = (InGameState) currentState;
         startNewGame(state.getPlayer().getName(), state.getDifficulty(), state.getPlayer().getCustomised(),
-                state.isAdvancedEdition(), state.getPlayer().getCustomTitle());
+                state.isAdvancedEdition(), state.getPlayer().getCustomTitle(), null);
     }
 
     /**

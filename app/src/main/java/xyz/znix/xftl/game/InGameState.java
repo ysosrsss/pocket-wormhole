@@ -209,6 +209,15 @@ public class InGameState extends MainGame.GameState {
     private final List<Hotkey> queuedHotkeys = Collections.synchronizedList(new ArrayList<>());
 
     public InGameState(MainGame mainGame, GameContent content, String playerShipName, Difficulty difficulty, EditableShip customised) {
+        this(mainGame, content, playerShipName, difficulty, customised, null);
+    }
+
+    /**
+     * Start a run. [startingCrew] is the crew named in the hangar's CREW
+     * box, in the blueprint's crew order, or null for a random crew.
+     */
+    public InGameState(MainGame mainGame, GameContent content, String playerShipName, Difficulty difficulty,
+                       EditableShip customised, @Nullable List<CrewPreset> startingCrew) {
         this(mainGame, content);
         this.difficulty = difficulty;
 
@@ -226,7 +235,7 @@ public class InGameState extends MainGame.GameState {
 
         // Do this after setting the initial beacon, since the ship reads the current
         // beacon when calculating its power values.
-        createNewPlayerShip(playerShipName, customised);
+        createNewPlayerShip(playerShipName, customised, startingCrew);
 
         // Don't create PlayerShipUI in automated tests
         if (mainGame != null) {
@@ -402,7 +411,7 @@ public class InGameState extends MainGame.GameState {
         currentBeacon.setVisited(true);
         int beaconId = beaconOrder.indexOf(currentBeacon);
 
-        createNewPlayerShip(data.getBlueprintName(), null);
+        createNewPlayerShip(data.getBlueprintName(), null, null);
         player = applyVanillaShip(data, data.getShip());
         // Vanilla saves the ship's name, renamed in its hangar or not.
         String vanillaTitle = data.getShipName();
@@ -1197,15 +1206,22 @@ public class InGameState extends MainGame.GameState {
         // Our resource context is owned by the game data, so we don't need to free it here.
     }
 
-    private void createNewPlayerShip(String shipName, EditableShip customised) {
+    private void createNewPlayerShip(String shipName, EditableShip customised, @Nullable List<CrewPreset> startingCrew) {
         ShipBlueprint blueprint = blueprintManager.getShip(shipName);
         player = new Ship(blueprint, this, customised, null, null);
         player.loadDefaultContents();
 
+        int crewIndex = 0;
         for (ShipBlueprint.InitialCrewSpec spec : blueprint.getInitialCrew()) {
             CrewBlueprint race = (CrewBlueprint) blueprintManager.get(spec.getRace());
             for (int i = 0; i < spec.getAmount(); i++) {
-                LivingCrewInfo info = LivingCrewInfo.generateRandom(race, this);
+                // The hangar's crew, if it was for this race.
+                CrewPreset preset = startingCrew != null && crewIndex < startingCrew.size()
+                        ? startingCrew.get(crewIndex) : null;
+                crewIndex++;
+                LivingCrewInfo info = preset != null && preset.getRace().equals(race.getName())
+                        ? new LivingCrewInfo(this, race, preset.getName(), preset.getColour())
+                        : LivingCrewInfo.generateRandom(race, this);
                 player.addCrewMember(info, true, false);
                 scoreCrewHired++;
             }
