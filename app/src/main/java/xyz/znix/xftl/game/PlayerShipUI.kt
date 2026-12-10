@@ -2263,9 +2263,13 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             // arrow beside it - drawn to the right of their crew box. The
             // hovered crewmember's expanded skill panel already shows all
             // the skills, so skip the indicator there.
+            // Touch: the LOCKDOWN button sits right of the box (below), so
+            // the training indicator moves past it instead of under it.
+            val lockdownButton = PlatformSpecific.INSTANCE.isTouchUi && crew in selectedCrew && crew.lockdownCapable
             val trainedSkill = crew.lastTrainedSkill
             if (trainedSkill != null) {
-                val iconX = x + CREW_BOX_WIDTH + 1
+                val buttonWidth = if (lockdownButton) game.getImg("img/ipad/people/crystal_button_on.png").width + 4 else 0
+                val iconX = x + CREW_BOX_WIDTH + 1 + buttonWidth
                 val icon = game.getImg(trainedSkill.iconPath)
                 icon.draw(iconX.f, y.f, SYS_ENERGY_ACTIVE)
 
@@ -2285,7 +2289,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             // Touch: the square LOCKDOWN button beside the box of every
             // selected crystal (the iPad port's own art; its hotkey label
             // P matches our crew_lockdown hotkey). Lit only when usable.
-            if (PlatformSpecific.INSTANCE.isTouchUi && crew in selectedCrew && crew.lockdownCapable) {
+            if (lockdownButton) {
                 val usable = crew.lockdownReady && crew.playerControllable
                 val img = game.getImg(
                     if (usable) "img/ipad/people/crystal_button_on.png"
