@@ -52,9 +52,14 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     private val upgradeSystemSound = game.sounds.getSample("upgradeSystem")
     private val downgradeSystemSound = game.sounds.getSample("downgradeSystem")
 
-    private var tab: Tab = initialTab
-
     private val equipmentPanel = ShipEquipmentPanel(game, ship)
+
+    private var tab: Tab = initialTab
+        set(value) {
+            field = value
+            // Leaving the equipment tab puts back an item picked up there
+            equipmentPanel.putBack()
+        }
 
     private val infoPanel = InfoPanel(game)
 
