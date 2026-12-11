@@ -110,10 +110,29 @@ class DronePanel(val editor: ShipEditor) : UIObject {
                 false -> PopupMenu.Entry("Disable drone slot", onClick = this::disableSlot)
             }
 
+            // Reorder the drones: the list has no gaps, so only filled slots move.
+            val list = editor.ship.drones
+            val moveLeft = PopupMenu.Entry("Move left", onClick = { swap(slot - 1) })
+                .takeIf { slot in 1 until list.size }
+            val moveRight = PopupMenu.Entry("Move right", onClick = { swap(slot + 1) })
+                .takeIf { slot + 1 < list.size }
+
             editor.openPopupMenu(
                 clearSlot,
+                moveLeft,
+                moveRight,
                 lockSlot
             )
+        }
+
+        /** Swaps this slot's drone with the one in [other], if both are still filled. */
+        private fun swap(other: Int) {
+            val list = editor.ship.drones
+            if (slot !in list.indices || other !in list.indices)
+                return
+            val mine = list[slot]
+            list[slot] = list[other]
+            list[other] = mine
         }
 
         private fun enableSlot() {
