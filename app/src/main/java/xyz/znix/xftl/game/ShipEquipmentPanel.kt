@@ -9,6 +9,7 @@ import xyz.znix.xftl.math.ConstPoint
 import xyz.znix.xftl.math.IPoint
 import xyz.znix.xftl.rendering.Graphics
 import xyz.znix.xftl.systems.Drones
+import xyz.znix.xftl.sys.Input
 import xyz.znix.xftl.sys.PlatformSpecific
 import xyz.znix.xftl.ui.ImageView
 import xyz.znix.xftl.ui.Label
@@ -81,6 +82,29 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
     // the info panel until the finger lifts, making them flash.
     private var pressedBlueprint: Buttons.DragDropBlueprintButton? = null
     private var pressPos: IPoint? = null
+
+    // The slot (if any) under the finger when the current press began.
+    private var pressedSlot: Buttons.DragDropBlueprintButton? = null
+
+    /**
+     * Touch, equipment tab: the slot picked up by a tap. Tapping another
+     * slot moves the item there, swapping with what's in it, as dropping
+     * it there does: a dragged item is hidden under the fingertip, along
+     * with the slot it's over. Kept as the slot's position, since the
+     * slot buttons are rebuilt whenever the ship changes.
+     */
+    private var pickedSlotPos: IPoint? = null
+
+    private val slotButtons: List<Buttons.DragDropBlueprintButton>
+        get() = weaponButtons + droneButtons + augmentButtons + cargoButtons
+
+    private val pickedSlot: Buttons.DragDropBlueprintButton?
+        get() {
+            val pos = pickedSlotPos ?: return null
+            return slotButtons.firstOrNull { it.basePos == pos && it.blueprint != null }
+        }
+
+    private val tapToMove: Boolean get() = PlatformSpecific.INSTANCE.isTouchUi && !sellUI
 
     private fun startDrag(button: Buttons.DragDropBlueprintButton) {
         if (PlatformSpecific.INSTANCE.isTouchUi)
@@ -347,6 +371,13 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
 
         // If we're dragging a blueprint around, update it.
         draggingBlueprint?.dragPosition = ConstPoint(x, y)
+
+        // A picked-up item lights up the slots it fits in, like a drag.
+        if (tapToMove && draggingBlueprint == null) {
+            val picked = pickedSlot?.blueprint
+            for (slot in slotButtons)
+                slot.currentlyDraggedBlueprint = picked
+        }
     }
 
     /**
@@ -359,6 +390,12 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
     fun buttonAt(x: Int, y: Int): Button? = buttons.firstOrNull { it.contains(x, y) }
 
     fun mouseClick(button: Int, x: Int, y: Int) {
+        // Only the left button picks items up. On touch, a long press
+        // sends a right click while the finger is still down: it must not
+        // end the press, or the item couldn't be dragged after it.
+        if (button != Input.MOUSE_LEFT_BUTTON)
+            return
+
         // Copied from Window.
         // Mouse clicking may change the buttons array (eg in the store
         // window when switching tabs), so copy it.
@@ -366,13 +403,42 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             btn.mouseDown(button, x, y)
         }
         pressPos = ConstPoint(x, y)
+        pressedSlot = buttonAt(x, y) as? Buttons.DragDropBlueprintButton
     }
 
     @Suppress("UNUSED_PARAMETER")
     fun mouseReleased(button: Int, x: Int, y: Int) {
+        if (button != Input.MOUSE_LEFT_BUTTON)
+            return
+
+        val tapped = pressedSlot
+        pressedSlot = null
         pressedBlueprint = null
-        if (draggingBlueprint != null)
+
+        if (draggingBlueprint != null) {
+            pickedSlotPos = null
             dropBlueprint()
+            return
+        }
+
+        if (tapToMove)
+            tapSlot(tapped)
+    }
+
+    /** Touch: a tap on [tapped] (null: outside the slots) picks up, moves or puts back an item. */
+    private fun tapSlot(tapped: Buttons.DragDropBlueprintButton?) {
+        val picked = pickedSlot
+        pickedSlotPos = when {
+            tapped == null || tapped == picked -> null
+            picked == null -> tapped.takeIf { it.blueprint != null }?.basePos
+            moveBlueprint(picked, tapped) -> null
+            // It doesn't fit there: pick up the tapped item instead
+            else -> tapped.takeIf { it.blueprint != null }?.basePos ?: picked.basePos
+        }
+        if (pickedSlotPos == null) {
+            for (slot in slotButtons)
+                slot.currentlyDraggedBlueprint = null
+        }
     }
 
     fun getHoveredBlueprint(): Blueprint? {
@@ -380,11 +446,14 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         if (draggingBlueprint != null)
             return null
 
+        // On touch, the picked-up item stays shown
+        val picked = if (tapToMove) pickedSlot?.blueprint else null
+
         val hoveredButton = buttons.firstOrNull { it.hovered }
         if (hoveredButton !is Buttons.DragDropBlueprintButton)
-            return null
+            return picked
 
-        return hoveredButton.blueprint
+        return hoveredButton.blueprint ?: picked
     }
 
     fun drawInfoPanel(infoPanel: InfoPanel) {
@@ -402,6 +471,13 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         drag.dragPosition = null
         draggingBlueprint = null
 
+        // Find the blueprint the user is trying to drop the item into
+        val hovered = buttons.firstOrNull { it.hovered } ?: return
+        moveBlueprint(drag, hovered)
+    }
+
+    /** Moves [drag]'s item into [hovered], swapping with what's there. False if it can't go there. */
+    private fun moveBlueprint(drag: Buttons.DragDropBlueprintButton, hovered: Button): Boolean {
         data class SlotAccess(
             val get: () -> Blueprint?,
             val set: (Blueprint?) -> Unit
@@ -486,12 +562,9 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             return null
         }
 
-        // Find the blueprint the user is trying to drop the item into
-        val hovered = buttons.firstOrNull { it.hovered } ?: return
-
         // Get access to where this blueprint is being dragged to and from
-        val src = getAccess(drag) ?: return
-        val dst = getAccess(hovered) ?: return
+        val src = getAccess(drag) ?: return false
+        val dst = getAccess(hovered) ?: return false
 
         // Make sure something crazy hasn't happened
         require(drag.blueprint == src.get())
@@ -499,19 +572,20 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         // Check if the blueprint will fit - the sell button is the exception
         // here, you can sell anything you can drag.
         if (hovered is Buttons.DragDropBlueprintButton && !hovered.compatible(drag.blueprint!!))
-            return
+            return false
 
         // If the user drops one blueprint onto another, they swap.
         // Make sure that'll work.
         val replacing = dst.get()
         if (replacing != null && !drag.compatible(replacing))
-            return
+            return false
 
         // Swap them
         dst.set(drag.blueprint)
         src.set(replacing)
 
         ship.cargoUpdated()
+        return true
     }
 
     class SellDropBox private constructor(
