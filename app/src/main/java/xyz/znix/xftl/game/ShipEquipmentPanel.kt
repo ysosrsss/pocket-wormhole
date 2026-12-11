@@ -425,6 +425,9 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             tapSlot(tapped)
     }
 
+    /** Puts back an item picked up by a tap (touch), as tapping outside the slots does. */
+    fun putBack() = tapSlot(null)
+
     /** Touch: a tap on [tapped] (null: outside the slots) picks up, moves or puts back an item. */
     private fun tapSlot(tapped: Buttons.DragDropBlueprintButton?) {
         val picked = pickedSlot
