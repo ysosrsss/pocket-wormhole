@@ -669,13 +669,22 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
             }
         }
 
-        val dismissButton = Buttons.BasicButton(
+        val dismissButton = object : Buttons.BasicButton(
             game, boxPos + ConstPoint(4, 70), ConstPoint(92, 12),
             game.translator["crewbox_dismiss"],
-            2, dismissFont, 9
+            2, dismissFont, 9, {
+                crewToDismiss = crew
+                updateButtons()
+            }
         ) {
-            crewToDismiss = crew
-            updateButtons()
+            // The last crewmember can't be dismissed. Those waiting to be
+            // cloned or aboard the enemy ship count too.
+            override val disabled: Boolean get() = game.playerCrew.size <= 1
+
+            override fun click(button: Int) {
+                if (!disabled)
+                    super.click(button)
+            }
         }
 
         buttons += mainButton
