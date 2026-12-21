@@ -1362,6 +1362,9 @@ public class InGameState extends MainGame.GameState {
             if (enemyJumpOut == 0) {
                 IEvent jumpEvent = enemyJumpEvent;
                 enemyJumpEvent = null;
+                if (enemy != null && enemy.getBoss() != null) {
+                    jumpEvent = enemy.getBoss().bossShipEscaped(enemy);
+                }
                 setEnemy(null);
                 currentBeacon.setShip(null);
 

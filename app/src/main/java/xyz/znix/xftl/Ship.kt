@@ -331,6 +331,13 @@ class Ship(
     var escapeTimer: Float? = null
 
     /**
+     * How long this enemy has been fighting a player who can't jump away and
+     * has nobody aboard this ship, or null if that isn't the case. See
+     * [xyz.znix.xftl.ai.ShipAI].
+     */
+    var stalemateTimer: Float? = null
+
+    /**
      * The maximum number of super-shield levels this ship can have.
      *
      * This is always 5, except for the flagship since it has a super-super-shield.
@@ -2241,6 +2248,7 @@ class Ship(
         SaveUtil.addTagInt(elem, "escapeHealth", escapeHealth, 0)
         SaveUtil.addTagInt(elem, "surrenderHealth", surrenderHealth, 0)
         SaveUtil.addTagFloat(elem, "escapeTimer", escapeTimer, null)
+        SaveUtil.addTagFloat(elem, "stalemateTimer", stalemateTimer, null)
         SaveUtil.addTagInt(elem, "maxSuperShield", maxSuperShield, 5)
         SaveUtil.addTagInt(elem, "superShield", superShield, 0)
         SaveUtil.addTagBoolIfTrue(elem, "automated", isAutomated)
@@ -2448,6 +2456,7 @@ class Ship(
         escapeHealth = SaveUtil.getOptionalTagInt(rootElem, "escapeHealth") ?: 0
         surrenderHealth = SaveUtil.getOptionalTagInt(rootElem, "surrenderHealth") ?: 0
         escapeTimer = SaveUtil.getOptionalTagFloat(rootElem, "escapeTimer")
+        stalemateTimer = SaveUtil.getOptionalTagFloat(rootElem, "stalemateTimer")
         maxSuperShield = SaveUtil.getOptionalTagInt(rootElem, "maxSuperShield") ?: 5
         isAutomated = SaveUtil.getOptionalTagBool(rootElem, "automated") ?: false
 

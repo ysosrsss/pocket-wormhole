@@ -2,6 +2,7 @@ package xyz.znix.xftl.ai
 
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.augments.AugmentBlueprint
+import xyz.znix.xftl.crew.LivingCrew
 import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.systems.Drones
 import xyz.znix.xftl.systems.MainSystem
@@ -22,6 +23,9 @@ import kotlin.random.Random
  */
 class ShipAI(val ship: Ship, val player: Ship) {
     private val fireAtChargeLevel = HashMap<AbstractWeaponInstance, Int>()
+
+    /** The hull on the last update, or null on the first one. */
+    private var lastHealth: Int? = null
 
     private var hadFirstUpdate = !ship.sys.isCurrentlyLoadingSave
 
@@ -79,6 +83,8 @@ class ShipAI(val ship: Ship, val player: Ship) {
 
         updateMindControl()
 
+        updateStalemate(dt)
+
         // Check if we need to escape or surrender
         if (ship.health <= ship.surrenderHealth) {
             // Don't surrender repeatedly
@@ -113,6 +119,58 @@ class ShipAI(val ship: Ship, val player: Ship) {
             // SlickGame will check the escape timer, and remove
             // the ship if it runs out.
         }
+    }
+
+    /**
+     * End fights that can't end by themselves, as the player has no way to
+     * leave (vanilla's WorldManager::OnLoop and ShipAI::OnLoop): they've run
+     * out of fuel, or an event has shut down their engines or piloting, and
+     * none of their crew are aboard this ship.
+     *
+     * The enemy starts charging its FTL, to leave in at least 90 seconds. If
+     * it's still here after two minutes (its engines are broken, for example)
+     * it gives up instead - or if it's the flagship, it leaves regardless.
+     */
+    private fun updateStalemate(dt: Float) {
+        val hullChanged = lastHealth != null && ship.health != lastHealth
+        lastHealth = ship.health
+
+        // Damage and ion don't count, only limits imposed by events.
+        val playerStuck = player.fuelCount < 1
+                || player.engines?.scriptedPowerLimit == 0
+                || player.piloting?.scriptedPowerLimit == 0
+
+        if (!playerStuck || ship.intruders.any { it is LivingCrew && it.ownerShip == player && it.health > 0 }) {
+            // An escape that has already started carries on.
+            ship.stalemateTimer = null
+            return
+        }
+
+        var timer = (ship.stalemateTimer ?: 0f) + dt
+
+        // While someone's still doing damage, give the fight another minute.
+        if (hullChanged)
+            timer = timer.coerceAtMost(STALEMATE_TIME_AFTER_DAMAGE)
+
+        if (ship.escapeTimer == null) {
+            ship.escapeTimer = (ship.spec?.escapeTimer ?: 0f).coerceAtLeast(STALEMATE_ESCAPE_TIME)
+
+            // It's already leaving, so its own escape event no longer applies.
+            ship.escapeHealth = 0
+        }
+
+        if (timer > STALEMATE_END_TIME) {
+            timer = 0f
+
+            if (ship.boss != null) {
+                ship.escapeTimer = 0f
+            } else {
+                val event = ship.sys.eventManager["STALEMATE_SURRENDER"].resolve()
+                ship.sys.shipUI.showEventDialogue(event, Random.nextInt())
+            }
+        }
+
+        ship.stalemateTimer = timer
     }
 
     /**
@@ -353,5 +411,16 @@ class ShipAI(val ship: Ship, val player: Ship) {
         for (room in shuffled) {
             mindControl.selectRoom(room)
         }
+    }
+
+    companion object {
+        /** The shortest FTL charge time of an enemy leaving a stalemate, in seconds. */
+        private const val STALEMATE_ESCAPE_TIME = 90f
+
+        /** How long a stalemate goes on before it's ended regardless, in seconds. */
+        private const val STALEMATE_END_TIME = 120f
+
+        /** The most stalemate time that's kept when the enemy's hull changes, in seconds. */
+        private const val STALEMATE_TIME_AFTER_DAMAGE = 60f
     }
 }
