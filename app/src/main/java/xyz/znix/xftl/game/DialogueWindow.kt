@@ -831,9 +831,9 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         }
 
         // Check for matching weapons, drones and augments. We search through all
-        // the places a blueprint could be, but none of these checks are specific
-        // to that type of item. For example, we could find a weapon in the cargo
-        // hold just the same as if it's in the weapons slots.
+        // the places a blueprint could be equipped, but none of these checks are
+        // specific to that type of item. Items in the cargo hold don't count:
+        // vanilla's ShipObject::HasEquipment only knows about installed ones.
         fun hasBlueprint(name: String): Boolean {
             if (playerShip.hardpoints.any { it.weapon?.type?.name == name }) {
                 return true
@@ -841,10 +841,7 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             if (playerShip.drones?.drones?.any { it?.type?.type?.name == name } == true) {
                 return true
             }
-            if (playerShip.augmentValues.any { it.key.name == name }) {
-                return true
-            }
-            return playerShip.cargoBlueprints.any { it?.name == name }
+            return playerShip.augmentValues.any { it.key.name == name }
         }
         if (hasBlueprint(req))
             return true
