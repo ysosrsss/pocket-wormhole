@@ -8,6 +8,7 @@ import xyz.znix.xftl.savegame.ISerialReferencable
 import xyz.znix.xftl.savegame.ObjectRefs
 import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.sector.Beacon
+import xyz.znix.xftl.sector.Event
 import xyz.znix.xftl.sector.Sector
 
 /**
@@ -89,6 +90,13 @@ interface BossManager : ISerialReferencable {
      * Called when the player kills a ship spawned by this boss.
      */
     fun bossShipKilled(enemy: Ship)
+
+    /**
+     * Called when a ship spawned by this boss jumps away from the player.
+     *
+     * Returns the event to show, if any.
+     */
+    fun bossShipEscaped(enemy: Ship): Event? = null
 
     /**
      * Tick any per-fight boss hazards (the flagship's Power Surge). Called

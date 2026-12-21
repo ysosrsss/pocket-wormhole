@@ -236,12 +236,10 @@ class FlagshipBoss private constructor(val sector: Sector, val game: InGameState
         g.popTransform()
     }
 
-    override fun bossShipKilled(enemy: Ship) {
-        // The stage was destroyed - the next one is a fresh ship.
-        stashedShip = null
-        powerSurge = null
-        enemy.clearSuperDrones()
-
+    /**
+     * Make the flagship leave its beacon the next time the player jumps.
+     */
+    private fun jumpAwayFromPlayer() {
         updateNextBeacon()
 
         // If we're not at the base, continue on our path there.
@@ -256,6 +254,31 @@ class FlagshipBoss private constructor(val sector: Sector, val game: InGameState
             runningAway = true
             jumping = true
         }
+    }
+
+    /**
+     * The flagship left a stalemate (see [xyz.znix.xftl.ai.ShipAI]). It's
+     * still on the same stage, with the damage it has taken so far.
+     */
+    override fun bossShipEscaped(enemy: Ship): Event {
+        powerSurge = null
+        enemy.escapeTimer = null
+        enemy.stalemateTimer = null
+        enemy.resetAfterJump()
+        stashShip(enemy)
+
+        jumpAwayFromPlayer()
+
+        return game.eventManager["BOSS_STALEMATE"].resolve()
+    }
+
+    override fun bossShipKilled(enemy: Ship) {
+        // The stage was destroyed - the next one is a fresh ship.
+        stashedShip = null
+        powerSurge = null
+        enemy.clearSuperDrones()
+
+        jumpAwayFromPlayer()
 
 
         if (isFinalStage(stage)) {
