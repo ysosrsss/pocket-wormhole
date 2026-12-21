@@ -11,6 +11,8 @@ import xyz.znix.xftl.rendering.Graphics
 import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import xyz.znix.xftl.sys.Input
 import xyz.znix.xftl.sys.PlatformSpecific
+import xyz.znix.xftl.ui.Label
+import xyz.znix.xftl.ui.WidgetContainer
 import kotlin.math.roundToInt
 
 class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, private val close: () -> Unit) :
@@ -72,6 +74,12 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         }
     }
     private val infoPanel = InfoPanel(game)
+
+    // The 'are you sure?' popup for some systems. It takes all the input
+    // while it's up, ie while confirmingPurchase is non-null.
+    private val confirmWidget: WidgetContainer = game.uiLoader.load("confirm").mainWidget
+    private var confirmButtons: List<Button> = emptyList()
+    private var confirmingPurchase: BuyButton? = null
 
     private val buyTabButton = SimpleButton(
         game, ConstPoint(0, 0), ConstPoint(170, 46), ConstPoint(0, 0),
@@ -145,6 +153,15 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         }
 
     init {
+        confirmWidget.addButtonListener("yes") {
+            val item = confirmingPurchase!!
+            confirmingPurchase = null
+            item.completePurchase()
+        }
+        confirmWidget.addButtonListener("no") {
+            confirmingPurchase = null
+        }
+
         // Tab/page navigation buttons stay single-click even when the
         // tap-to-arm gate is active - arming a page flipper is pure
         // friction (and would leave an item armed across a page flip).
@@ -219,6 +236,39 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         hoveredBuyButton?.drawInfoPanel(g)
 
         sellPanel.drawDrag(g)
+
+        if (confirmingPurchase != null)
+            drawConfirmation(g)
+    }
+
+    private fun askToConfirm(item: BuyButton, messageKey: String) {
+        confirmingPurchase = item
+
+        val message = confirmWidget.byId["message"] as Label
+        message.text = game.translator[messageKey]
+        confirmWidget.updateLayout()
+        confirmButtons = confirmWidget.buildButtons(game, this, confirmPos)
+    }
+
+    // In the middle of the window
+    private val confirmPos: IPoint
+        get() = ConstPoint(
+            (size.x - confirmWidget.root.size.x) / 2,
+            (size.y - confirmWidget.root.size.y) / 2
+        )
+
+    private fun drawConfirmation(g: Graphics) {
+        game.shipUI.drawWindowBackgroundTint(g)
+
+        g.pushTransform()
+        g.translate(position.x + confirmPos.x.f, position.y + confirmPos.y.f)
+        confirmWidget.draw(g)
+        g.popTransform()
+
+        for (button in confirmButtons) {
+            button.windowOffset = position
+            button.draw(g)
+        }
     }
 
     private fun drawBuy(g: Graphics) {
@@ -425,6 +475,22 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
 
                         // Stop the user from installing the same system twice
                         return systemSlot.isInstalled
+                    }
+
+                override val confirmationKey: String?
+                    get() {
+                        if (system == null || system.info?.isSubSystem == true)
+                            return null
+
+                        // The medbay and clonebay replace each other
+                        if (systemSlot?.room?.system != null)
+                            return if (ship.clonebay != null) "confirm_buy_medbay" else "confirm_buy_clonebay"
+
+                        // Like vanilla, only ask about the last slot if there
+                        // are more systems than slots: with AE's systems, or
+                        // on a ship with artillery.
+                        val limited = game.isAdvancedEdition || ship.mainSystems.any { it.codename == "artillery" }
+                        return if (ship.mainSystems.size == 7 && limited) "confirm_buy_last_system" else null
                     }
 
                 override fun buy() {
@@ -693,6 +759,10 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
     }
 
     override fun escapePressed() {
+        if (confirmingPurchase != null) {
+            confirmingPurchase = null
+            return
+        }
         close()
     }
 
@@ -706,6 +776,14 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
     }
 
     override fun mouseClick(button: Int, x: Int, y: Int) {
+        if (confirmingPurchase != null) {
+            val p = scaleWindowPoint(x, y)
+            for (btn in confirmButtons) {
+                btn.mouseDown(button, p.x, p.y)
+            }
+            return
+        }
+
         if (!tapArmGate(button, x, y))
             return
 
@@ -730,6 +808,14 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
     }
 
     override fun updateUI(x: Int, y: Int) {
+        if (confirmingPurchase != null) {
+            val p = scaleWindowPoint(x, y)
+            for (button in confirmButtons) {
+                button.update(p.x, p.y, false)
+            }
+            return
+        }
+
         super.updateUI(x, y)
 
         if (sellTab) {
@@ -754,6 +840,9 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         abstract val price: Int
 
         abstract fun buy()
+
+        /** The question to ask before buying this, or null to just buy it. */
+        open val confirmationKey: String? get() = null
 
         override fun draw(g: Graphics) {
             super.draw(g)
@@ -782,6 +871,15 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
                 game.shipUI.playInsufficientScrapAnimation()
                 return
             }
+
+            val question = confirmationKey
+            if (question != null)
+                askToConfirm(this, question)
+            else
+                completePurchase()
+        }
+
+        fun completePurchase() {
             ship.scrap -= price
 
             buySound.play()
