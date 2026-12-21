@@ -157,6 +157,19 @@ class Ship(
     val cargoBlueprints = ArrayList<Blueprint?>(listOf(null, null, null, null))
 
     /**
+     * The over-capacity boxes: a weapon or drone, and an augment, the player
+     * was given with no room left for it. They can be swapped with something
+     * else until the next jump, which leaves them behind.
+     */
+    var overflowItem: Blueprint? = null
+    var overflowAugment: AugmentBlueprint? = null
+
+    val hasOverflow: Boolean get() = overflowItem != null || overflowAugment != null
+
+    /** Set when something new is over capacity, until the player's shown it. */
+    var overflowUnseen: Boolean = false
+
+    /**
      * The ship's augment slots. This should only be used for UI relating
      * to the augment objects as seen on the ship screen - in the future,
      * mods will be able to apply blueprint effects to the ship without
@@ -1589,6 +1602,11 @@ class Ship(
             hp.weapon?.onJump()
         }
 
+        // Whatever's over capacity is left behind
+        overflowItem = null
+        overflowAugment = null
+        overflowUnseen = false
+
         // Clear any previously-set scripted power limits, and re-apply
         // any that were previously set at this beacon.
         updateScriptedPowerLimits()
@@ -1802,7 +1820,8 @@ class Ship(
      * Place an item in this ship's inventory.
      *
      * If [forced] is true and the ship's inventory is full, the item is placed
-     * into the left-behind-when-you-jump window. Otherwise, nothing happens.
+     * into the left-behind-when-you-jump box. If that's taken too, the item is
+     * broken down to scrap. Otherwise, nothing happens.
      *
      * @return True if the item fits in the ship, false otherwise.
      */
@@ -1827,7 +1846,15 @@ class Ship(
                 return true
             }
 
-            // TODO handle forced=true.
+            if (forced) {
+                if (overflowAugment == null) {
+                    overflowAugment = item
+                    overflowUnseen = true
+                    cargoUpdated()
+                } else {
+                    scrapSurplusItem()
+                }
+            }
             return false
         }
 
@@ -1865,11 +1892,25 @@ class Ship(
             return true
         }
 
-        // TODO handle forced=true.
-        // TODO if the overflow box is also full, use the EQUIP_FULL event
-        //  and award 25 scrap.
+        if (forced) {
+            if (overflowItem == null) {
+                overflowItem = item
+                overflowUnseen = true
+                cargoUpdated()
+            } else {
+                scrapSurplusItem()
+            }
+        }
 
         return false
+    }
+
+    /** There's no room for an item even over capacity: pay for it instead. */
+    private fun scrapSurplusItem() {
+        val realEvent = sys.eventManager["EQUIP_FULL"].resolve()
+        val synthetic = DialogueWindow.SyntheticEvent(realEvent.text!!.resolve(Random))
+        synthetic.resources.scrap = 25
+        sys.shipUI.showSyntheticDialogue(synthetic)
     }
 
     /**
@@ -2300,6 +2341,16 @@ class Ship(
             elem.addContent(cargoElem)
         }
 
+        // Serialise what's over capacity
+        for ((tag, item) in listOf("overflowItem" to overflowItem, "overflowAugment" to overflowAugment)) {
+            if (item == null)
+                continue
+
+            val overflowElem = Element(tag)
+            SaveUtil.addAttr(overflowElem, "name", item.name)
+            elem.addContent(overflowElem)
+        }
+
         // Serialise the doors. Most of the time there's nothing interesting
         // about them other than whether they're open or closed, but occasionally
         // they have more information (like the damage they've taken from
@@ -2502,6 +2553,15 @@ class Ship(
             val index = SaveUtil.getAttrInt(cargoElem, "index")
             cargoBlueprints[index] = sys.blueprintManager[name] as Blueprint
         }
+
+        // Deserialise what's over capacity
+        overflowItem = rootElem.getChild("overflowItem")?.let {
+            sys.blueprintManager[SaveUtil.getAttr(it, "name")] as Blueprint
+        }
+        overflowAugment = rootElem.getChild("overflowAugment")?.let {
+            sys.blueprintManager[SaveUtil.getAttr(it, "name")] as AugmentBlueprint
+        }
+        overflowUnseen = hasOverflow
 
         // Deserialise explosion (and similar) animations
         for (animElem in rootElem.getChild("animations").getChildren("animation")) {

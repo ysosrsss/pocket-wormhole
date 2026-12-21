@@ -1286,6 +1286,12 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         if (currentWindow == null && game.playerHasTooManyCrew()) {
             showShipWindow(ShipWindow.Tab.CREW, true)
         }
+
+        // Likewise if they were just given something there's no room for, so
+        // they can swap it with something else before jumping.
+        if (currentWindow == null && ship.overflowUnseen && !game.isInDanger) {
+            showShipWindow(ShipWindow.Tab.EQUIPMENT)
+        }
     }
 
     private fun drawSystems(g: Graphics) {
@@ -2581,6 +2587,9 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
     private fun showShipWindow(initialTab: ShipWindow.Tab, force: Boolean = false) {
         if (!force && game.isInDanger)
             return
+
+        if (initialTab == ShipWindow.Tab.EQUIPMENT)
+            ship.overflowUnseen = false
 
         currentWindow = ShipWindow(game, ship, initialTab) {
             currentWindow = null
