@@ -199,7 +199,7 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
 
         // Labels don't wrap by themselves
         val label = widget.byId["message"] as Label
-        label.text = label.font.wrapString(message, DIALOG_TEXT_WIDTH).joinToString("\n")
+        label.text = message.split("\n").flatMap { label.font.wrapString(it, DIALOG_TEXT_WIDTH) }.joinToString("\n")
         if (onConfirm == null) {
             widget.byId["yes"]?.isVisible = false
             (widget.byId["no_label"] as Label).text = "OK"
@@ -277,13 +277,19 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     }
 
     private fun hangarClicked() {
-        // TODO warning box
-        game.mainGame.switchToShipSelect()
+        confirmEndGame { game.mainGame.switchToShipSelect() }
     }
 
     private fun restartClicked() {
-        // TODO warning box
-        game.mainGame.restartGame()
+        confirmEndGame { game.mainGame.restartGame() }
+    }
+
+    /** Asks before [action] ends the run, unless there's no run to lose. */
+    private fun confirmEndGame(action: () -> Unit) {
+        if (game.isRunEnded || game.tutorial != null)
+            action()
+        else
+            showDialog(game.translator["confirm_end_game"], action)
     }
 
     private fun optionsClicked() {
