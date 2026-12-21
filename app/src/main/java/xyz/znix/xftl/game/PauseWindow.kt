@@ -17,6 +17,12 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     private val widgetTree: WidgetContainer = game.uiLoader.load("escape_menu").mainWidget
     private val lockIcon: Image = game.getImg("img/customizeUI/box_lock_on.png")
     private val mousePos = Point(0, 0)
+
+    // A yes/no box over the menu, which takes the clicks while it's open
+    private var dialog: WidgetContainer? = null
+    private val dialogPos = Point(0, 0)
+    private var menuButtons: List<Button> = emptyList()
+
     private val shipFamily: ShipFamily? = game.content.shipFamilies.byShipId[game.player.type.name]
     private val achievements: List<Achievement> =
         shipFamily?.achievements?.map { game.content.achievements[it] } ?: emptyList()
@@ -115,6 +121,15 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
         // TODO show the dots that indicate the player has won with a given layout
 
         g.popTransform()
+
+        dialog?.let {
+            g.colour = Colour(0, 0, 0, 200)
+            g.fillRect(0f, 0f, 1280f, 720f)
+            g.pushTransform()
+            g.translate(position.x + dialogPos.x.f, position.y + dialogPos.y.f)
+            it.draw(g)
+            g.popTransform()
+        }
     }
 
     private fun decorateAchievement(g: Graphics, img: ImageView, index: Int) {
@@ -160,7 +175,37 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     }
 
     override fun escapePressed() {
+        if (dialog != null) {
+            closeDialog()
+            return
+        }
         close()
+    }
+
+    private fun showDialog(message: String, onConfirm: () -> Unit) {
+        val widget = game.uiLoader.load("confirm").mainWidget
+        (widget.byId["message"] as Label).text = message
+        widget.updateLayout()
+        dialogPos.x = (size.x - widget.root.size.x) / 2
+        dialogPos.y = (size.y - widget.root.size.y) / 2
+
+        widget.addButtonListener("yes") {
+            closeDialog()
+            onConfirm()
+        }
+        widget.addButtonListener("no") { closeDialog() }
+
+        dialog = widget
+        menuButtons = ArrayList(buttons)
+        buttons.clear()
+        buttons += widget.buildButtons(game, this, dialogPos)
+        positionUpdated() // the new buttons need the window's position
+    }
+
+    private fun closeDialog() {
+        dialog = null
+        buttons.clear()
+        buttons += menuButtons
     }
 
     // Vanilla-format exports are only meaningful at a sector boundary: the
@@ -209,13 +254,19 @@ class PauseWindow(val game: InGameState, val close: () -> Unit) : Window() {
     }
 
     private fun hangarClicked() {
-        // TODO warning box
-        game.mainGame.switchToShipSelect()
+        confirmEndGame { game.mainGame.switchToShipSelect() }
     }
 
     private fun restartClicked() {
-        // TODO warning box
-        game.mainGame.restartGame()
+        confirmEndGame { game.mainGame.restartGame() }
+    }
+
+    /** Asks before [action] ends the run, unless there's no run to lose. */
+    private fun confirmEndGame(action: () -> Unit) {
+        if (game.isRunEnded)
+            action()
+        else
+            showDialog(game.translator["confirm_end_game"], action)
     }
 
     private fun optionsClicked() {
