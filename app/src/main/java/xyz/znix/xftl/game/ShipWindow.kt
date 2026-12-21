@@ -21,6 +21,13 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     Window() {
     override val size = ConstPoint(587, 464)
 
+    // The over-capacity boxes hang off the window's left side. Fixed while the
+    // window's open, so emptying one doesn't move everything about.
+    private val equipmentPanel = ShipEquipmentPanel(game, ship).apply { showOverflow = ship.hasOverflow }
+
+    // On touch there's only room for those boxes at the vanilla size.
+    private val touchScaled = PlatformSpecific.INSTANCE.isTouchUi && !equipmentPanel.showOverflow
+
     // Touch ergonomics: scale up 1.2x like the map windows. The window
     // plus its right-hand info panel is ~933*1.2 = 1120px wide, so the
     // whole group is pulled left to stay centred on screen (vanilla
@@ -30,11 +37,15 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     // regions reach y 503), so scaled they hang ~73px below the rect
     // and were ~1/3 clipped off the screen bottom.
     override val windowCentreOffset = ConstPoint(
-        if (PlatformSpecific.INSTANCE.isTouchUi) -266 else -10,
-        if (PlatformSpecific.INSTANCE.isTouchUi) -40 else 0
+        when {
+            touchScaled -> -266
+            PlatformSpecific.INSTANCE.isTouchUi -> -35
+            else -> -10
+        },
+        if (touchScaled) -40 else 0
     )
 
-    override val renderScale = if (PlatformSpecific.INSTANCE.isTouchUi) 1.2f else 1f
+    override val renderScale = if (touchScaled) 1.2f else 1f
 
     override val appliesSelfTint: Boolean get() = crewToDismiss != null
 
@@ -53,8 +64,6 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     private val downgradeSystemSound = game.sounds.getSample("downgradeSystem")
 
     private var tab: Tab = initialTab
-
-    private val equipmentPanel = ShipEquipmentPanel(game, ship)
 
     private val infoPanel = InfoPanel(game)
 
@@ -86,8 +95,6 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     )
 
     init {
-        // TODO too many items
-
         updateButtons()
 
         (crewDismissWidget.byId["message"] as Label).text = game.translator["confirm_dismiss"]

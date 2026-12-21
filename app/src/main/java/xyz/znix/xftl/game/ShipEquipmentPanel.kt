@@ -18,6 +18,12 @@ import xyz.znix.xftl.weapons.DroneBlueprint
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+private const val ITEM_SLOT_IMAGE = "img/upgradeUI/Equipment/box_base_off.png"
+private val AUGMENT_SLOT_SIZE = ConstPoint(235, 40)
+
+// The space between the over-capacity boxes, and between them and the window
+private const val OVERFLOW_BOX_GAP = 17
+
 /**
  * This contains the drag-and-drop equipment UI used in the equipment tab
  * of the player ship UI, and in the sell tab of the store.
@@ -33,6 +39,15 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         }
 
     var sellUI: Boolean = false
+
+    /**
+     * Whether to show the boxes for what's over capacity. Each stays up once
+     * it's shown, so an item can be moved out of it and back.
+     */
+    var showOverflow: Boolean = false
+
+    private val showItemOverflow by lazy { ship.overflowItem != null }
+    private val showAugmentOverflow by lazy { ship.overflowAugment != null }
 
     /**
      * Optional placement override for the sell drop box (sell UI only).
@@ -60,7 +75,14 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
     private val droneButtons = ArrayList<Buttons.DragDropBlueprintButton>()
     private val augmentButtons = ArrayList<Buttons.DragDropBlueprintButton>()
     private val cargoButtons = ArrayList<Buttons.DragDropBlueprintButton>()
-    private var sellButton: Button? = null // The box for selling and leaving behind items
+    private val itemSlotSize = game.getImg(ITEM_SLOT_IMAGE).imageSize
+    private var sellButton: Button? = null // The box for selling items
+
+    // The over-capacity boxes, and the slots inside them. The boxes aren't in
+    // buttons, as they'd catch the drops meant for their slots.
+    private val overflowBoxes = ArrayList<SellDropBox>()
+    private var overflowItemButton: Buttons.DragDropBlueprintButton? = null
+    private var overflowAugmentButton: Buttons.DragDropBlueprintButton? = null
 
     private var draggingBlueprint: Buttons.DragDropBlueprintButton? = null
         set(value) {
@@ -107,6 +129,10 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                 game.translator["equipment_no_system"],
                 Constants.SECTOR_CUTOUT_TEXT
             )
+        }
+
+        for (box in overflowBoxes) {
+            box.draw(g)
         }
 
         for (button in buttons) {
@@ -178,60 +204,7 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             val augment = ship.augments.getOrNull(i)
 
             val buttonPos = ConstPoint(323, 293 + i * 60)
-            val size = ConstPoint(235, 40)
-
-            // Use a separate variable so we can use the button in its callback.
-            lateinit var button: Buttons.DragDropBlueprintButton
-            button = object : Buttons.DragDropBlueprintButton(
-                buttonPos, game, null, size,
-                { it is AugmentBlueprint },
-                augment,
-                { draggingBlueprint = button }
-            ) {
-                override fun draw(g: Graphics) {
-                    // Draw the empty box
-                    g.colour = Constants.AUGMENT_EMPTY_OUTLINE
-                    g.fillRect(pos.x.f, pos.y.f, size.x.f, size.y.f)
-                    g.colour = Constants.AUGMENT_EMPTY_INSIDE
-                    g.fillRect(pos.x + 3f, pos.y + 3f, size.x - 6f, size.y - 6f)
-
-                    // Draw the semi-transparent augment on top of it
-                    if (dragPosition == null) {
-                        drawAugment(g, pos)
-                    }
-                }
-
-                override fun drawDrag(g: Graphics) {
-                    drawAugment(g, dragPosition ?: return)
-                }
-
-                private fun drawAugment(g: Graphics, pos: IPoint) {
-                    val aug = blueprint as AugmentBlueprint? ?: return
-
-                    // Draw the borders. Since the middle is semi-transparent, we can't
-                    // just fill in the whole thing twice to get our border easily.
-                    g.colour = when {
-                        dragPosition != null -> Constants.AUGMENT_BOX_OUTLINE
-                        hovered -> Constants.AUGMENT_BOX_OUTLINE_HOVER
-                        else -> Constants.AUGMENT_BOX_OUTLINE
-                    }
-                    // Left and right
-                    g.fillRect(pos.x + 0f, pos.y + 0f, 3f, size.y.f)
-                    g.fillRect(pos.x + size.x - 3f, pos.y + 0f, 3f, size.y.f)
-
-                    // Top and bottom
-                    g.fillRect(pos.x + 3f, pos.y + 0f, size.x - 6f, 3f)
-                    g.fillRect(pos.x + 3f, pos.y + size.y - 3f, size.x - 6f, 3f)
-
-                    // Fill in the background
-                    g.colour = Constants.AUGMENT_BOX_INSIDE
-                    g.fillRect(pos.x + 3f, pos.y + 3f, size.x - 6f, size.y - 6f)
-
-                    // Draw the name
-                    val name = aug.translateTitle(game)
-                    augmentFont.drawStringCentred(pos.x.f, pos.y.f + 27f, size.x.f, name, Constants.AUGMENT_NAME_TEXT)
-                }
-            }
+            val button = augmentButton(buttonPos, augment)
             buttons += button
             augmentButtons += button
         }
@@ -241,50 +214,23 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         for (i in 0 until 4) {
             val blueprint = ship.cargoBlueprints[i]
 
-            val weapons = ButtonImageSet.selected(game, "img/upgradeUI/Equipment/box_weapons", true)
-            val drones = ButtonImageSet.selected(game, "img/upgradeUI/Equipment/box_drones", true)
-
-            val base = ButtonImageSet(
-                game.getImg("img/upgradeUI/Equipment/box_base_off.png"),
-                game.getImg("img/upgradeUI/Equipment/box_base_off.png"), // There's no 'on' image
-                game.getImg("img/upgradeUI/Equipment/box_base_off_selected.png")
-            )
-
             val buttonPos = ConstPoint(
                 23 + 130 * (i % 2),
                 293 + 80 * (i / 2)
             )
 
-            // Use a separate variable so we can use the button in it's callback.
-            lateinit var button: Buttons.DragDropBlueprintButton
-            button = object : Buttons.DragDropBlueprintButton(
-                buttonPos, game, base,
-                { it !is AugmentBlueprint },
-                blueprint,
-                { draggingBlueprint = button }) {
-
-                // Change the card image depending on our contents
-                override val image: ButtonImageSet
-                    get() {
-                        // If our contents is being dragged, don't keep the weapon/drone
-                        // icon on the card.
-                        if (dragPosition != null)
-                            return base
-
-                        return when (this.blueprint) {
-                            is AbstractWeaponBlueprint -> weapons
-                            is DroneBlueprint -> drones
-                            else -> base
-                        }
-                    }
-            }
+            val button = itemButton(buttonPos, blueprint)
             buttons += button
             cargoButtons += button
         }
 
-        // Draw the sell/leave behind box - do this here since
-        // the sell and leave behind (when you get a piece of
-        // equipment but your cargo is full) UIs are similar.
+        overflowBoxes.clear()
+        overflowItemButton = null
+        overflowAugmentButton = null
+        if (showOverflow)
+            addOverflowBoxes()
+
+        // Draw the sell box
         sellButton = null
         if (sellUI) {
             // Created at local (0,0): the laid-out widget's size is only
@@ -312,6 +258,139 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         // created at local (0,0), so its offset is position + local pos.
         if (sellUI)
             sellButton!!.windowOffset = position + sellBoxLocalPos
+    }
+
+    /** A slot holding an augment. */
+    private fun augmentButton(buttonPos: IPoint, augment: AugmentBlueprint?): Buttons.DragDropBlueprintButton {
+        val size = AUGMENT_SLOT_SIZE
+
+        // Use a separate variable so we can use the button in its callback.
+        lateinit var button: Buttons.DragDropBlueprintButton
+        button = object : Buttons.DragDropBlueprintButton(
+            buttonPos, game, null, size,
+            { it is AugmentBlueprint },
+            augment,
+            { draggingBlueprint = button }
+        ) {
+            override fun draw(g: Graphics) {
+                // Draw the empty box
+                g.colour = Constants.AUGMENT_EMPTY_OUTLINE
+                g.fillRect(pos.x.f, pos.y.f, size.x.f, size.y.f)
+                g.colour = Constants.AUGMENT_EMPTY_INSIDE
+                g.fillRect(pos.x + 3f, pos.y + 3f, size.x - 6f, size.y - 6f)
+
+                // Draw the semi-transparent augment on top of it
+                if (dragPosition == null) {
+                    drawAugment(g, pos)
+                }
+            }
+
+            override fun drawDrag(g: Graphics) {
+                drawAugment(g, dragPosition ?: return)
+            }
+
+            private fun drawAugment(g: Graphics, pos: IPoint) {
+                val aug = blueprint as AugmentBlueprint? ?: return
+
+                // Draw the borders. Since the middle is semi-transparent, we can't
+                // just fill in the whole thing twice to get our border easily.
+                g.colour = when {
+                    dragPosition != null -> Constants.AUGMENT_BOX_OUTLINE
+                    hovered -> Constants.AUGMENT_BOX_OUTLINE_HOVER
+                    else -> Constants.AUGMENT_BOX_OUTLINE
+                }
+                // Left and right
+                g.fillRect(pos.x + 0f, pos.y + 0f, 3f, size.y.f)
+                g.fillRect(pos.x + size.x - 3f, pos.y + 0f, 3f, size.y.f)
+
+                // Top and bottom
+                g.fillRect(pos.x + 3f, pos.y + 0f, size.x - 6f, 3f)
+                g.fillRect(pos.x + 3f, pos.y + size.y - 3f, size.x - 6f, 3f)
+
+                // Fill in the background
+                g.colour = Constants.AUGMENT_BOX_INSIDE
+                g.fillRect(pos.x + 3f, pos.y + 3f, size.x - 6f, size.y - 6f)
+
+                // Draw the name
+                val name = aug.translateTitle(game)
+                augmentFont.drawStringCentred(pos.x.f, pos.y.f + 27f, size.x.f, name, Constants.AUGMENT_NAME_TEXT)
+            }
+        }
+        return button
+    }
+
+    /** A slot holding either a weapon or a drone. */
+    private fun itemButton(buttonPos: IPoint, blueprint: Blueprint?): Buttons.DragDropBlueprintButton {
+        val weapons = ButtonImageSet.selected(game, "img/upgradeUI/Equipment/box_weapons", true)
+        val drones = ButtonImageSet.selected(game, "img/upgradeUI/Equipment/box_drones", true)
+
+        val base = ButtonImageSet(
+            game.getImg("img/upgradeUI/Equipment/box_base_off.png"),
+            game.getImg("img/upgradeUI/Equipment/box_base_off.png"), // There's no 'on' image
+            game.getImg("img/upgradeUI/Equipment/box_base_off_selected.png")
+        )
+
+        // Use a separate variable so we can use the button in it's callback.
+        lateinit var button: Buttons.DragDropBlueprintButton
+        button = object : Buttons.DragDropBlueprintButton(
+            buttonPos, game, base,
+            { it !is AugmentBlueprint },
+            blueprint,
+            { draggingBlueprint = button }) {
+
+            // Change the card image depending on our contents
+            override val image: ButtonImageSet
+                get() {
+                    // If our contents is being dragged, don't keep the weapon/drone
+                    // icon on the card.
+                    if (dragPosition != null)
+                        return base
+
+                    return when (this.blueprint) {
+                        is AbstractWeaponBlueprint -> weapons
+                        is DroneBlueprint -> drones
+                        else -> base
+                    }
+                }
+        }
+        return button
+    }
+
+    /**
+     * Adds the boxes for what's over capacity, one above the other on the
+     * left of the window, where the store's sell box is.
+     */
+    private fun addOverflowBoxes() {
+        val itemBox = SellDropBox.create(
+            game, SellDropBox.Type.TOO_MUCH_EQUIPMENT, ConstPoint.ZERO, { null }, { null }
+        )
+        val augmentBox = SellDropBox.create(
+            game, SellDropBox.Type.TOO_MANY_AUGMENTS, ConstPoint.ZERO, { null }, { null }
+        )
+
+        val shown = ArrayList<SellDropBox>()
+        if (showItemOverflow)
+            shown += itemBox
+        if (showAugmentOverflow)
+            shown += augmentBox
+
+        var y = if (shown.size == 1) 107 else 0
+        for (box in shown) {
+            // Line up the right-hand edge with the sell box's
+            val boxPos = ConstPoint(-OVERFLOW_BOX_GAP - box.size.x, y)
+            y += box.size.y + OVERFLOW_BOX_GAP
+
+            box.windowOffset = position + boxPos
+            overflowBoxes += box
+
+            if (box == itemBox) {
+                val slotPos = boxPos + box.slotPosition(itemSlotSize)
+                overflowItemButton = itemButton(slotPos, ship.overflowItem).also { buttons += it }
+            } else {
+                val slotPos = boxPos + box.slotPosition(AUGMENT_SLOT_SIZE)
+                overflowAugmentButton = augmentButton(slotPos, ship.overflowAugment).also { buttons += it }
+            }
+        }
     }
 
     fun updateUI(x: Int, y: Int) {
@@ -443,6 +522,12 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                 )
             }
 
+            // Check the over-capacity boxes
+            if (target == overflowItemButton)
+                return SlotAccess({ ship.overflowItem }, { ship.overflowItem = it })
+            if (target == overflowAugmentButton)
+                return SlotAccess({ ship.overflowAugment }, { ship.overflowAugment = it as AugmentBlueprint? })
+
             // Check the sell button
             if (target == sellButton) {
                 return SlotAccess({ null }) {
@@ -501,11 +586,18 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
 
         private val highlightingLabels: List<Label> = listOfNotNull(
             container.byId["message"] as Label,
+            container.byId["message2"] as Label?,
             container.byId["value_label"] as Label?,
             container.byId["price"] as Label?,
         )
 
         private val price = container.byId["price"] as Label?
+
+        /** Where a slot of the given size goes inside an over-capacity box. */
+        fun slotPosition(slotSize: IPoint): IPoint {
+            val space = container.byId["slot"]!!
+            return space.position + ConstPoint((space.size.x - slotSize.x) / 2, 0)
+        }
 
         override fun draw(g: Graphics) {
             val normalPath = when (type) {
@@ -588,7 +680,7 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             ): SellDropBox {
                 val widgetName = when (type) {
                     Type.SELL_EQUIPMENT -> "sell_drop_box"
-                    Type.TOO_MUCH_EQUIPMENT -> TODO()
+                    Type.TOO_MUCH_EQUIPMENT, Type.TOO_MANY_AUGMENTS -> "item_over_capacity"
                     Type.TOO_MANY_CREW -> "crew_over_capacity"
                 }
 
@@ -597,11 +689,13 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                 val titleKey = when (type) {
                     Type.SELL_EQUIPMENT -> "sell_box_title"
                     Type.TOO_MUCH_EQUIPMENT -> "overcapacity_item_title"
+                    Type.TOO_MANY_AUGMENTS -> "overcapacity_aug_title"
                     Type.TOO_MANY_CREW -> "overcapacity_crew_title"
                 }
                 val messageKey = when (type) {
                     Type.SELL_EQUIPMENT -> "sell_box_text"
                     Type.TOO_MUCH_EQUIPMENT -> "overcapacity_item_text1"
+                    Type.TOO_MANY_AUGMENTS -> "overcapacity_aug_text1"
                     Type.TOO_MANY_CREW -> "overcapacity_crew_text"
                 }
 
@@ -609,12 +703,23 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                 val message = widget.byId["message"] as Label
                 message.text = game.translator[messageKey]
 
+                val slotSize = when (type) {
+                    Type.TOO_MUCH_EQUIPMENT -> game.getImg(ITEM_SLOT_IMAGE).imageSize
+                    Type.TOO_MANY_AUGMENTS -> AUGMENT_SLOT_SIZE
+                    else -> null
+                }
+                if (slotSize != null) {
+                    val swapKey = if (type == Type.TOO_MUCH_EQUIPMENT) "overcapacity_item_text2" else "overcapacity_aug_text2"
+                    (widget.byId["message2"] as Label).text = game.translator[swapKey]
+                    widget.byId["slot"]!!.attemptStretch(slotSize.x, slotSize.y)
+                }
+
                 // Touch layouts have no vertical room to spare (user):
                 // collapse the vanilla 4-line message to 3 by merging its
                 // last two lines. The box auto-widens horizontally to fit
                 // the longer line, trading width for height. Generic -
                 // works for any language's line breaks.
-                if (PlatformSpecific.INSTANCE.isTouchUi) {
+                if (PlatformSpecific.INSTANCE.isTouchUi && slotSize == null) {
                     val t = message.text
                     val lastBreak = t.lastIndexOf('\n')
                     if (lastBreak >= 0)
@@ -633,6 +738,14 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                 }
 
                 widget.updateLayout()
+
+                // The frame can be wider than the text and slot in it: widen
+                // the text to match, so it all ends up centred.
+                if (slotSize != null) {
+                    val padding = message.position.x - widget.root.position.x
+                    message.attemptStretch(widget.root.size.x - 2 * padding, 0)
+                    widget.updateLayout()
+                }
 
                 // On a widened (touch) box the art band with the baked-in
                 // scrap icon stretches too: the icon slides right and ends
@@ -667,6 +780,7 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
         enum class Type {
             SELL_EQUIPMENT,
             TOO_MUCH_EQUIPMENT,
+            TOO_MANY_AUGMENTS,
             TOO_MANY_CREW,
         }
     }
