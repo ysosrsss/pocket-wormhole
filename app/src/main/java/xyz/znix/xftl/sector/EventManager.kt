@@ -123,12 +123,10 @@ class EventManager(
         if (this.events.containsKey(name))
             println("Found duplicate event $name")
 
-        // TODO make sure I've set these up right - I'm not completely sure about this, we could be losing events
-        when (name) {
-            "NEBULA_PIRATE" -> return !eventList // The individual event for this is definitely a testing event
-            "BOARDERS_PIRATE" -> return eventList
-            "NEBULA_REBEL" -> return !eventList
-        }
+        // Vanilla has both an event and an event list called NEBULA_PIRATE,
+        // NEBULA_REBEL and BOARDERS_PIRATE. It always uses the list.
+        if (!eventList && events[name] is EventList)
+            return false
 
         // If an event is duplicated, the latter one overwrites the former.
         // This is widely used by mods, as they append a modified copy of an event.
