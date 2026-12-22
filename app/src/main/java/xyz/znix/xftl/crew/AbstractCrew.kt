@@ -37,7 +37,15 @@ abstract class AbstractCrew(
      * suffocate the boarding party long after the combat is over (GitHub
      * issue #50).
      */
-    open val standingShipHostile: Boolean get() = true
+    open val standingShipHostile: Boolean get() = isShipFighting
+
+    /**
+     * True if there's fighting going on aboard the ship we're standing on.
+     * That's always the case on the player's ship, but once the enemy ship
+     * has surrendered or lost its crew, everyone aboard it stops fighting.
+     */
+    protected val isShipFighting: Boolean
+        get() = room.ship.isPlayerShip || game.getEnemyOf(room.ship) != null
 
     // Crew stun (Heavy Lasers and crystal weapons roll stunChance; the AE
     // stun bombs/ion stun apply an explicit duration; the Vengeance shard
@@ -679,7 +687,7 @@ abstract class AbstractCrew(
 
         // Check if any enemies are in the room
         val hostiles = room.crew.filter { it.mode != mode && it.currentAction != Action.DYING }
-        if (hostiles.isNotEmpty() && canFight) {
+        if (hostiles.isNotEmpty() && canFight && isShipFighting) {
             // Check if someone is standing in the same cell as us
             val sameCell = hostiles.firstOrNull { it.standingPosition == roomPosition }
 
