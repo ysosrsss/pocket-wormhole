@@ -318,6 +318,24 @@ class GameMap private constructor(df: Datafile, private val eventManager: EventM
         return sector
     }
 
+    /**
+     * The hidden crystal sector, if the player has been there. It's not on the
+     * sector map: it takes the place of the sector that it was entered from.
+     */
+    private var secretSector: SectorInfo? = null
+
+    /**
+     * Make the hidden crystal sector, that's entered from a beacon in [from].
+     * It has the same sector number, and can lead to any sector of the next column.
+     */
+    fun enterSecretSector(from: SectorInfo): SectorInfo {
+        val type = sectorTypes["CRYSTAL_HOME"]?.value ?: error("Missing the hidden crystal sector")
+        val sector = SectorInfo(from.columnNumber, from.columnIndex, type, SectorClass.CIVILIAN)
+        sector.nextSectors += sectors[from.columnNumber + 1]
+        secretSector = sector
+        return sector
+    }
+
     fun saveToXML(elem: Element, refs: ObjectRefs) {
         // Register all the sectors now, since they reference each other.
         for (column in sectors) {
@@ -334,6 +352,15 @@ class GameMap private constructor(df: Datafile, private val eventManager: EventM
                 columnElem.addContent(sectorElem)
             }
             elem.addContent(columnElem)
+        }
+
+        secretSector?.let { sector ->
+            refs.register(sector, "sectorInfo")
+            val sectorElem = Element("secretSector")
+            SaveUtil.addObjectId(sectorElem, refs, sector)
+            SaveUtil.addAttrInt(sectorElem, "column", sector.columnNumber)
+            SaveUtil.addAttrInt(sectorElem, "index", sector.columnIndex)
+            elem.addContent(sectorElem)
         }
     }
 
@@ -361,6 +388,12 @@ class GameMap private constructor(df: Datafile, private val eventManager: EventM
         // specified by their index in the next column.
         for (fn in postLoad) {
             fn(this)
+        }
+
+        elem.getChild("secretSector")?.let { sectorElem ->
+            val column = SaveUtil.getAttrInt(sectorElem, "column")
+            val index = SaveUtil.getAttrInt(sectorElem, "index")
+            SaveUtil.registerObjectId(sectorElem, refs, enterSecretSector(sectors[column][index]))
         }
     }
 
@@ -432,6 +465,9 @@ class GameMap private constructor(df: Datafile, private val eventManager: EventM
          * The sectors the player can jump to from this one.
          */
         val nextSectors = ArrayList<SectorInfo>()
+
+        /** True for the hidden crystal sector, see [enterSecretSector]. */
+        val isSecret: Boolean get() = this === secretSector
 
         // Note we don't store the actual Sector object here - that's
         // only needed when the player is inside it, so it can be stored

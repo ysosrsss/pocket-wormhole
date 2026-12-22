@@ -1531,7 +1531,7 @@ public class InGameState extends MainGame.GameState {
 
         // Keep track of which sectors we visit, to show on the sector map UI.
         GameMap.SectorInfo sectorInfo = currentBeacon.getSector().getInfo();
-        if (!visitedSectors.contains(sectorInfo)) {
+        if (!visitedSectors.contains(sectorInfo) && !sectorInfo.isSecret()) {
             visitedSectors.add(sectorInfo);
         }
 

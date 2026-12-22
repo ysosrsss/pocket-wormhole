@@ -70,6 +70,10 @@ class Event(
     val questName: String? = elem.getChild("quest")?.getAttributeValue("event")
 
     val revealMap: Boolean = elem.getChild("reveal_map") != null
+
+    /** If true, the player jumps to the hidden crystal sector after this event. */
+    val secretSector: Boolean = elem.getChild("secretSector") != null
+
     val isLastStandRepair: Boolean = elem.getChild("repair") != null
 
     val fleetBackground: FleetBackground? = elem.getChildTextTrim("fleet")
@@ -419,7 +423,7 @@ class Event(
             "ship", "img", "environment", "damage",
             "upgrade", "modifyPursuit", "status",
             "quest", "reveal_map", "remove", "fleet",
-            "unlockShip", "repair",
+            "unlockShip", "repair", "secretSector",
 
             // Used by the code loading the event
             "text", "choice"
