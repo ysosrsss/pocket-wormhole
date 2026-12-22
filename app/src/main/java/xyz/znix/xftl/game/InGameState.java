@@ -1935,6 +1935,7 @@ public class InGameState extends MainGame.GameState {
             // beacon's event is about to spawn its ship or hazard, and vanilla - whose loop
             // is frozen while the event dialogue is up - never charges through that moment.
             player.setFtlChargeProgress(1);
+            player.setWasOutOfDanger(true);
 
             // Out of danger, vanilla makes the cloak, mind control, backup
             // battery and crew teleporter available again straight away

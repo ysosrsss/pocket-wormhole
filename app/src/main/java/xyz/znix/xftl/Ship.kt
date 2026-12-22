@@ -1580,7 +1580,20 @@ class Ship(
         }
     }
 
+    /**
+     * True once the ship has been out of danger at the current beacon (when the
+     * FTL drive charges instantly). This is worked out again after loading.
+     */
+    var wasOutOfDanger: Boolean = false
+
     fun resetAfterJump() {
+        // Jumping away from a beacon that was safe ends the ion locks on these
+        // systems, like vanilla. Fleeing from a fight doesn't.
+        if (wasOutOfDanger) {
+            wasOutOfDanger = false
+            listOfNotNull(shields, engines, weapons, piloting).forEach { it.clearIonLock() }
+        }
+
         // Note that the shields aren't recharged: vanilla ships arrive with the
         // layers they left with, and the missing ones charge back as usual.
 

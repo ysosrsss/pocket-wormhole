@@ -94,6 +94,18 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
     }
 
     /**
+     * End any ion damage and cooldown right away.
+     */
+    fun clearIonLock() {
+        if (ionPowerLimit == null && ionTimer <= 0f)
+            return
+
+        ionPowerLimit = null
+        ionTimer = 0f
+        powerLimitChanged()
+    }
+
+    /**
      * If non-null, this is the hacking system that's attacking this system.
      */
     var hackedBy: Hacking? = null
