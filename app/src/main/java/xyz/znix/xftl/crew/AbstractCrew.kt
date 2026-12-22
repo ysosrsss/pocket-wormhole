@@ -248,6 +248,12 @@ abstract class AbstractCrew(
     private var lastMode: SlotType = SlotType.CREW
     abstract val mode: SlotType
 
+    /**
+     * Whether this is a member of the crew of the ship they're on. Unlike [mode],
+     * mind control doesn't change it: doors go by who the crewmember belongs to.
+     */
+    open val belongsToThisShip: Boolean get() = mode == SlotType.CREW
+
     // If we're currently attacking someone, the time until our next
     // punch or shot is fired.
     private var attackTimer: Float? = null
