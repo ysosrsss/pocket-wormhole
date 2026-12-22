@@ -282,6 +282,11 @@ class ProfilePanel(
         statusIsError = error
     }
 
+    fun escapePressed() {
+        hits.clear()
+        close()
+    }
+
     /** The panel is modal: clicks outside its buttons do nothing. */
     fun mouseClicked(x: Int, y: Int) {
         val hit = hits.firstOrNull { x in it.x until it.x + it.w && y in it.y until it.y + it.h } ?: return

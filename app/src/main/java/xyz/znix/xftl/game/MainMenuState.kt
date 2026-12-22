@@ -302,6 +302,10 @@ class MainMenuState(private val main: MainGame, private val datafile: Datafile) 
             it.escapePressed()
             return
         }
+        profilePanel?.let {
+            it.escapePressed()
+            return
+        }
         modsPanel?.escapePressed()
     }
 
