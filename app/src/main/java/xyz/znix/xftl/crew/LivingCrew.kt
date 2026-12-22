@@ -392,6 +392,19 @@ class LivingCrewInfo(
     @Suppress("ConvertTwoComparisonsToRangeCheck") // Intention is clearer like this
     val isFemale: Boolean get() = colour >= race.baseNumberOfColours && race.baseNumberOfColours > 0
 
+    /**
+     * Whether this crewmember uses the female death sounds. Aliens have a gender
+     * in vanilla too, from the name they were created with, though it isn't visible.
+     */
+    val hasFemaleVoice: Boolean = when (race.name) {
+        "human" -> isFemale
+        else -> game.nameManager.isFemaleName(name)
+    }
+
+    init {
+        game.usedCrewNames.add(name)
+    }
+
     private val portraitImage: Image = game.animations["${race.name}_portrait"].spriteAt(game, 0)
 
     /**
@@ -567,9 +580,10 @@ class LivingCrewInfo(
     companion object {
         @JvmStatic
         fun generateRandom(race: CrewBlueprint, game: InGameState): LivingCrewInfo {
+            val name = game.nameManager.pickName(game.usedCrewNames, Random.Default)
             val isMale = when {
-                race.name != "human" -> null // Aliens are genderless
-                else -> Random.nextBoolean()
+                race.name != "human" -> null // Aliens all look the same
+                else -> !game.nameManager.isFemaleName(name)
             }
             val colour: Int = when {
                 race.numberOfColours == 0 -> 0
@@ -581,7 +595,6 @@ class LivingCrewInfo(
                 else -> Random.nextInt(race.numberOfColours) // Aliens
             }
 
-            val name = game.nameManager.getForGender(isMale, Random.Default)
             return LivingCrewInfo(game, race, name, colour)
         }
 

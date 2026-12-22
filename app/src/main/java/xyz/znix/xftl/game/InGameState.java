@@ -166,6 +166,7 @@ public class InGameState extends MainGame.GameState {
      * and the ship upgrade window.
      */
     private final ArrayList<LivingCrew> playerCrew = new ArrayList<>();
+    private final Set<String> usedCrewNames = new HashSet<>();
 
     /**
      * The buttons each hotkey is bound to.
@@ -2581,6 +2582,13 @@ public class InGameState extends MainGame.GameState {
 
     public List<GameMap.SectorInfo> getVisitedSectors() {
         return Collections.unmodifiableList(visitedSectors);
+    }
+
+    /**
+     * The names of all the crew created so far, so new crew don't share them.
+     */
+    public Set<String> getUsedCrewNames() {
+        return usedCrewNames;
     }
 
     public CrewNameManager getNameManager() {

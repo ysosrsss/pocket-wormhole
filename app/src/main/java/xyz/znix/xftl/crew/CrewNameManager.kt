@@ -59,11 +59,35 @@ class CrewNameManager(df: Datafile, private val language: String) {
         return lists.random(rand).names.random(rand)
     }
 
+    private val femaleNames: Set<String> = names.filter { !it.isMale }.flatMap { it.names }.toSet()
+    private val distinctNames: List<String> = names.flatMap { it.names }.distinct()
+
+    /** Whether this is one of the game's female names. */
+    fun isFemaleName(name: String): Boolean = name in femaleNames
+
+    /**
+     * Pick a name for a new crewmember. Like vanilla, all the names are equally
+     * likely, and the crewmember's gender follows from the name. Names in [used]
+     * are avoided, unless we're running out of them.
+     */
+    fun pickName(used: Set<String>, rand: Random): String {
+        repeat(NAME_ATTEMPTS) {
+            val name = distinctNames.random(rand)
+            if (name !in used)
+                return name
+        }
+        return distinctNames.random(rand)
+    }
+
     fun findShort(name: String): String? {
         for (list in names) {
             list.shortVersions[name]?.let { return it }
         }
         return null
+    }
+
+    companion object {
+        private const val NAME_ATTEMPTS = 20
     }
 }
 
