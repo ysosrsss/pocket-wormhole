@@ -35,6 +35,9 @@ class Artillery(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             field = value.coerceIn(0f..1f)
         }
 
+    /** How far the weapon has charged, in seconds. */
+    val secondsCharged: Float get() = weapon.timeCharged
+
     override val sortingType: SortingType get() = SortingType.ARTILLERY
 
     override val title: GameText? get() = weapon.type.title
