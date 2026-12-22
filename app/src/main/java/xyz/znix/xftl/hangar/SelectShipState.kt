@@ -579,7 +579,7 @@ class SelectShipState(private val datafile: Datafile, private val main: MainGame
         crew.clear()
         for (spec in blueprint.initialCrew) {
             val race = blueprints.getOrNull(spec.race) as? CrewBlueprint ?: continue
-            repeat(spec.amount) { crew += CrewPreset.random(race, nameManager) }
+            repeat(spec.amount) { crew += CrewPreset.random(race, nameManager, crew.map { it.name }.toSet()) }
         }
     }
 

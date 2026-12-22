@@ -10,12 +10,15 @@ import kotlin.random.Random
  */
 data class CrewPreset(val race: String, val name: String, val colour: Int) {
     companion object {
-        /** A random name and look, like vanilla's starting crew. */
+        /** A random name and look, like vanilla's starting crew. Avoids the names in [used]. */
         @JvmStatic
-        fun random(race: CrewBlueprint, names: CrewNameManager, rand: Random = Random.Default): CrewPreset {
+        fun random(
+            race: CrewBlueprint, names: CrewNameManager, used: Set<String>, rand: Random = Random.Default
+        ): CrewPreset {
+            val name = names.pickName(used, rand)
             val isMale = when {
-                race.name != "human" -> null // Aliens are genderless
-                else -> rand.nextBoolean()
+                race.name != "human" -> null // Aliens all look the same
+                else -> !names.isFemaleName(name)
             }
             val colour: Int = when {
                 race.numberOfColours == 0 -> 0
@@ -27,7 +30,6 @@ data class CrewPreset(val race: String, val name: String, val colour: Int) {
                 else -> rand.nextInt(race.numberOfColours) // Aliens
             }
 
-            val name = names.getForGender(isMale, rand)
             return CrewPreset(race.name, name, colour)
         }
     }

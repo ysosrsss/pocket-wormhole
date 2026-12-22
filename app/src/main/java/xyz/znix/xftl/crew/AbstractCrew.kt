@@ -1567,7 +1567,7 @@ abstract class AbstractCrew(
             "rock" -> "rockDeath"
             "zoltan" -> "energyDeath"
             "crystal" -> "crystalDeath"
-            else -> if ((this as? LivingCrew)?.info?.isFemale == true)
+            else -> if ((this as? LivingCrew)?.info?.hasFemaleVoice == true)
                 "femaleDeath${(1..3).random()}"
             else
                 "death${(1..2).random()}"
