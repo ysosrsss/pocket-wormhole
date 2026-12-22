@@ -1,11 +1,11 @@
 package xyz.znix.xftl.ai
 
+import xyz.znix.xftl.AbstractSystem
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.augments.AugmentBlueprint
+import xyz.znix.xftl.game.Difficulty
 import xyz.znix.xftl.layout.Room
-import xyz.znix.xftl.systems.Drones
-import xyz.znix.xftl.systems.MainSystem
-import xyz.znix.xftl.systems.Weapons
+import xyz.znix.xftl.systems.*
 import xyz.znix.xftl.weapons.AbstractWeaponInstance
 import xyz.znix.xftl.weapons.BeamBlueprint
 import xyz.znix.xftl.weapons.DroneBlueprint
@@ -274,14 +274,14 @@ class ShipAI(val ship: Ship, val player: Ship) {
 
             when (weapon) {
                 is IRoomTargetingWeapon -> {
-                    val remainingRooms = ArrayList(player.rooms)
-                    weapon.fire { pickTarget(remainingRooms) }
+                    val usedRooms = ArrayList<Room>()
+                    weapon.fire { pickTarget(usedRooms) }
                 }
 
                 is BeamBlueprint.BeamInstance -> {
-                    val remainingRooms = ArrayList(player.rooms)
-                    val startRoom = pickTarget(remainingRooms)
-                    val endRoom = pickTarget(remainingRooms)
+                    val usedRooms = ArrayList<Room>()
+                    val startRoom = pickTarget(usedRooms)
+                    val endRoom = pickTarget(usedRooms)
                     val aim = weapon.buildAim(startRoom, endRoom, false)
 
                     // Set the weapon to start firing
@@ -312,17 +312,82 @@ class ShipAI(val ship: Ship, val player: Ship) {
         }
     }
 
-    private fun pickTarget(remainingRooms: ArrayList<Room>): Room {
+    /**
+     * Pick the room for the next shot of a volley: that of the system picked
+     * by [pickTargetSystem], or any room on the ship.
+     *
+     * Enemies shoot at different targets with each shot, so [usedRooms] holds
+     * the rooms this volley is already aimed at.
+     */
+    private fun pickTarget(usedRooms: ArrayList<Room>): Room {
         // If we run out of rooms, start over
-        if (remainingRooms.isEmpty()) {
-            remainingRooms.addAll(player.rooms)
+        if (usedRooms.size >= player.rooms.size)
+            usedRooms.clear()
+
+        while (true) {
+            val room = pickTargetSystem()?.room ?: player.rooms.random()
+            if (room in usedRooms)
+                continue
+
+            usedRooms.add(room)
+            return room
+        }
+    }
+
+    /**
+     * Pick the player's system to shoot at, or null to shoot at a random room.
+     *
+     * This depends on the difficulty, like vanilla: some of the shots on easy
+     * and normal go to one of the systems all ships have (and drone control),
+     * while on hard the enemy goes after what the player is using at the moment.
+     */
+    private fun pickTargetSystem(): AbstractSystem? {
+        val roll = Random.nextInt(100)
+
+        if (ship.sys.difficulty != Difficulty.HARD) {
+            val systemChance = if (ship.sys.difficulty == Difficulty.EASY) 20 else 33
+            if (roll >= systemChance)
+                return null
+
+            // If the player doesn't have the system, it's a random room.
+            return when (Random.nextInt(5)) {
+                0 -> player.shields
+                1 -> player.engines
+                2 -> player.oxygen
+                3 -> player.weapons
+                else -> player.drones
+            }
         }
 
-        // Enemies shoot at different targets with each shot
-        // TODO hard-mode targeting
-        val room = remainingRooms.random()
-        remainingRooms.remove(room)
-        return room
+        if (roll < 25) {
+            val priorities = player.systems.filter { isPriorityTarget(it) }
+            if (priorities.isNotEmpty())
+                return priorities.random()
+        }
+
+        return if (roll < 50) player.systems.random() else null
+    }
+
+    /**
+     * Is this one of the systems the enemy prefers to shoot at on hard?
+     */
+    private fun isPriorityTarget(system: AbstractSystem): Boolean {
+        return when (system) {
+            is Shields -> system.suppliedShieldBars > 0 && !system.isHackActive
+            is Engines, is Piloting -> player.evasion > 25
+            is Oxygen -> player.averageOxygen < 0.5f
+            is Weapons -> system.powerSupplied > 0
+            is Drones -> system.powerSupplied > 0 && !system.isHackActive
+            is Doors -> player.intruders.isNotEmpty() || player.rooms.any { room -> room.fires.any { it != null } }
+            is Teleporter -> ship.intruders.isNotEmpty()
+            is Cloaking -> !system.isPowerLocked
+            is Artillery -> system.secondsCharged < 4f
+            is BackupBattery -> system.timeRemaining != null
+            is Clonebay -> system.cloneProgress > 0f
+            is MindControl -> system.active
+            is Hacking -> system.droneLaunched
+            else -> false
+        }
     }
 
     private fun updateHacking() {
