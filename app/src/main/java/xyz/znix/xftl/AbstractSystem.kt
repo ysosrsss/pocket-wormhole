@@ -541,6 +541,7 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
         // (canBeManned enables automatic computer placement)
         return configuration.computerPoint != null
                 && hackedBy?.isPoweredUp != true
+                && !isHackActive // A pulse keeps going if the hacking system loses power
                 && undamagedEnergy > 0
                 && info.canBeManned
                 && !isIonised
