@@ -282,7 +282,8 @@ public class InGameState extends MainGame.GameState {
         // a nebula beacon or the exit beacon on easy (the same exceptions
         // the FLEET_EASY* event picks encode).
         ASBTarget loadedAsb = currentBeacon.getEvent().getAsbTarget();
-        if (loadedAsb == null && currentBeacon.getState() == Beacon.State.OVERTAKEN
+        if (loadedAsb == null && (enemy == null || enemy.getBoss() == null)
+                && currentBeacon.getState() == Beacon.State.OVERTAKEN
                 && currentBeacon.getEnvironmentType() != Beacon.EnvironmentType.NEBULA
                 && !(currentBeacon.isExit() && difficulty == Difficulty.EASY)) {
             loadedAsb = ASBTarget.PLAYER;
@@ -1587,7 +1588,12 @@ public class InGameState extends MainGame.GameState {
 
         // If the flagship is here, spawn it in. Doing this last overwrites
         // the rebel elite that's already been spawned.
-        trySpawnBoss();
+        // Its own message replaces the beacon's and the fleet's events, which
+        // would otherwise put another ship in its place after the arrival.
+        if (trySpawnBoss()) {
+            arrivalShowBeaconEvent = false;
+            arrivalEliteEvent = null;
+        }
 
         currentBeacon.setVisited(true);
 
@@ -1662,14 +1668,19 @@ public class InGameState extends MainGame.GameState {
         return playerFlyIn > 0 || playerJumpOut > 0 || enemyJumpOut > 0;
     }
 
-    private void trySpawnBoss() {
+    /**
+     * If the flagship is at the current beacon, start the fight with it.
+     *
+     * @return True if the flagship is here.
+     */
+    private boolean trySpawnBoss() {
         BossManager boss = currentBeacon.getSector().getBosses().stream()
                 .filter(thisBoss -> thisBoss.getBeacon() == currentBeacon)
                 .findFirst().orElse(null);
 
         // No boss at this beacon?
         if (boss == null) {
-            return;
+            return false;
         }
 
         // If there's a ship at the current beacon, get rid of it. This avoids
@@ -1681,6 +1692,7 @@ public class InGameState extends MainGame.GameState {
 
         setEnemy(boss.createShip());
         setEnemyIsHostile(true);
+        return true;
     }
 
     /**
