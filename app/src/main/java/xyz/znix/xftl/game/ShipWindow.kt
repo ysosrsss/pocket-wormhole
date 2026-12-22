@@ -584,6 +584,16 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
 
             crewDismissWidgetPos.x = relX
             crewDismissWidgetPos.y = boxPos.y + 70 + 23
+
+            // For the bottom row, the scaled-up touch window has no room for
+            // it under the crewmember: YES and NO were below the screen.
+            if (PlatformSpecific.INSTANCE.isTouchUi) {
+                val windowTop = (720 - size.y * renderScale) / 2 + windowCentreOffset.y
+                val screenBottom = (720 - windowTop) / renderScale
+                val height = crewDismissWidget.root.size.y
+                if (crewDismissWidgetPos.y + height > screenBottom)
+                    crewDismissWidgetPos.y = boxPos.y - height - 10
+            }
         }
 
         if (!updatingButtons)
