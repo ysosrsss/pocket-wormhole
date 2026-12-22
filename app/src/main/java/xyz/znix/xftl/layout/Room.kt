@@ -712,6 +712,12 @@ data class Room(val ship: Ship, val id: Int, val x: Int, val y: Int, val width: 
         return true
     }
 
+    // Check if a pixel position, like [pixelCentre], is inside this room
+    fun containsPixel(target: IPoint): Boolean {
+        return target.x >= offsetX && target.x < offsetX + pixelWidth
+                && target.y >= offsetY && target.y < offsetY + pixelHeight
+    }
+
     // Check if a point (relative to the ship's origin) is inside this room
     fun containsAbsolute(target: IPoint): Boolean {
         if (target.x < x || target.y < y)

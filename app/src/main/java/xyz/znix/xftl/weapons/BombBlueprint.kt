@@ -180,13 +180,14 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
             val ship = target.ship
             position = when {
                 missed -> {
-                    // Currently just pick anywhere in a rectangle around their shield
-                    // TODO implement this in some better way, and find out how FTL does it
-                    val halfSize = ship.shieldHalfSize
-                    val size = halfSize * 2
-                    val rand = ConstPoint((Math.random() * size.x).toInt(), (Math.random() * size.y).toInt())
-                    val shipCentre = ship.hullImage.let { ConstPoint(it.width / 2, it.height / 2) }
-                    (shipCentre + rand - halfSize).fConst
+                    // Like vanilla, move away from the room in a random
+                    // direction until we're outside the ship's rooms.
+                    val step = MISS_DIRECTIONS.random() * MISS_STEP
+                    var point = target.pixelCentre
+                    while (ship.rooms.any { it.containsPixel(point) }) {
+                        point += step
+                    }
+                    point.fConst
                 }
 
                 hitSuperShield -> {
@@ -294,6 +295,13 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
     }
 
     companion object {
+        /** How far, in pixels, a missed bomb moves at a time to get off the ship. */
+        private const val MISS_STEP = 117
+
+        private val MISS_DIRECTIONS = listOf(
+            ConstPoint(0, -1), ConstPoint(0, 1), ConstPoint(-1, 0), ConstPoint(1, 0)
+        )
+
         fun loadProjectileFromXML(
             game: InGameState,
             elem: Element, refs: RefLoader,
