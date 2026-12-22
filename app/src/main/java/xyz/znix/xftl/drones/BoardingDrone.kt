@@ -106,6 +106,14 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         pawn.updateChargeAnimation()
     }
 
+    override fun onPowerChanged() {
+        super.onPowerChanged()
+
+        // Start over when switched off
+        pulseTimer = 0f
+        pulseCharge = null
+    }
+
     private fun firePulse(pawn: Pawn) {
         val room = pawn.room
         lastIonisedRoom = room
@@ -211,14 +219,15 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
             }
         }
 
+        super.loadFromXML(elem, refs, containingShip)
+
+        // Only do this now, as setting up the pawn can't use the charging animation.
         // These are missing in saves from before the Ion Intruder did anything.
         pulseTimer = elem.getAttributeValue("pulseTimer")?.toFloat() ?: 0f
         pulseCharge = elem.getAttributeValue("pulseCharge")?.toFloat()
         if (elem.getChild("lastIonisedRoom") != null) {
             SaveUtil.getRoomRef(elem, "lastIonisedRoom", refs) { lastIonisedRoom = it }
         }
-
-        super.loadFromXML(elem, refs, containingShip)
     }
 
     /**
