@@ -21,7 +21,6 @@ import xyz.znix.xftl.weapons.AbstractWeaponBlueprint
 import xyz.znix.xftl.weapons.DroneBlueprint
 import xyz.znix.xftl.weapons.IProjectile
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.random.Random
 
 class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
@@ -70,6 +69,9 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
     private var buttonHeight: Int = 1
 
     private var timeRemaining: Float? = null
+
+    /** The [duration] that [timeRemaining] was counted for, if it's known. */
+    private var timedDuration: Float? = null
 
     private val duration get() = 1f + powerSupplied.coerceAtLeast(1) * 3f
 
@@ -132,11 +134,10 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             if (projectile == null)
                 timeRemaining = 0f
 
-            timeRemaining = timeRemaining!! - dt
-
-            // If the system is damaged, that caps the amount hacking time.
-            // TODO this was copied from cloaking, check if it's the same here
-            timeRemaining = min(timeRemaining!!, duration)
+            // If the system's power changes, for example because it's damaged,
+            // the time that's left changes in proportion.
+            timeRemaining = timeRemaining!! * duration / (timedDuration ?: duration) - dt
+            timedDuration = duration
 
             // We have to check for powerSelected here, since the above
             // won't work if the system is fully broken since duration is
@@ -297,6 +298,7 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
 
         // Start the hacking pulse
         this@Hacking.timeRemaining = duration
+        timedDuration = duration
 
         // The pulse also applies per-system disruption effects (wiki
         // Hacking): mind control turns a random enemy crew into an ally,
