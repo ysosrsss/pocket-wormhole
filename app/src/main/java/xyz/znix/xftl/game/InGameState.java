@@ -1509,6 +1509,14 @@ public class InGameState extends MainGame.GameState {
             SectorType sectorType = currentBeacon.getSector().getType();
             lootPool = new LootPool(blueprintManager, sectorType);
 
+            // The fleet delay/speed-up jumps an event gave that haven't been
+            // used up yet carry over into the new sector, like vanilla (which
+            // keeps one counter for the whole map, not one per sector).
+            if (this.currentBeacon != null && !isCurrentlyLoadingSave) {
+                int modifier = this.currentBeacon.getSector().getFleetAdvanceModifier();
+                currentBeacon.getSector().setFleetAdvanceModifier(modifier);
+            }
+
             // Add any quests we didn't have time for last time
             for (Event quest : delayedQuests) {
                 currentBeacon.getSector().addQuest(currentBeacon, quest, true);
