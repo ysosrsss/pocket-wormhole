@@ -217,15 +217,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
             if (projectile.targetShip != ownerShip)
                 continue
 
-            if (projectile is AbstractWeaponProjectile) {
-                // Ignore shots that were fired by another drone, since
-                // that'll distract this drone a lot, and it doesn't *seem*
-                // to happen in vanilla.
-                //it happens actually, more noticable on shieldless ships
-                if (projectile.firedByDrone)
-                    continue
-            }
-
             // Skip projectiles we're not allowed to shoot at.
             when {
                 dronesOnly -> if (!isFlyingDrone(projectile)) continue@projectileLoop
@@ -234,33 +225,24 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
                 else -> continue@projectileLoop
             }
 
-            // Prioritise targets based on their damage and whether they're
-            // a missile or not. This isn't properly copied from FTL, but
-            // should be about right.
+            // Like vanilla: missiles come first, then asteroids and flak, then
+            // everything else. Of equally important ones, the last one wins.
             val priority = when {
-                // Don't give asteroids an unreasonably high priority, as they're not
-                // weapon projectiles as they don't have a blueprint.
                 projectile is AsteroidProjectile -> 1
-
-                // This is non-weapon stuff, like drones or hacking.
-                projectile !is AbstractWeaponProjectile -> 5
-
-                projectile.type.shieldPiercing >= 4 -> 10 + projectile.type.damage
-                else -> projectile.type.damage
+                projectile !is AbstractWeaponProjectile -> 0
+                !projectile.isMissileForDD -> 0
+                projectile.type is FlakBlueprint -> 1
+                else -> 2
             }
 
             if (priority < bestPriority)
                 continue
 
-            // Check if we can intercept this target (IP=intercept point)
-            val result = calculateIntercept(projectile, weaponSpeed.f) ?: continue
-
-            // Check if the projectile will reach the target prior to the interception
-            val distanceToTarget = projectile.targetPos.distTo(projectile.position)
-            val timeToIntercept = distanceToTarget.f / projectile.speed
-
-            if (timeToIntercept < result.time)
-                continue
+            // Vanilla doesn't check if the shot will be in time: the drone can
+            // waste it on something that's about to hit the ship. If there's no
+            // way to intercept it at all, it shoots at where the target is now.
+            val result = calculateIntercept(projectile, weaponSpeed.f)
+                ?: InterceptResult(projectile, projectile.position, 0f)
 
             best = result
             bestPriority = priority

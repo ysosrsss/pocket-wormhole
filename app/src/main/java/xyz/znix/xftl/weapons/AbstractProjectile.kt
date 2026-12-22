@@ -317,9 +317,6 @@ abstract class AbstractWeaponProjectile(val type: AbstractWeaponBlueprint, val t
 
     private var missed: Boolean? = null
 
-    // Used by defence drones.
-    var firedByDrone: Boolean = false
-
     // Used by the chain ion
     var chainDamage: Int = 0
 
@@ -438,7 +435,6 @@ abstract class AbstractWeaponProjectile(val type: AbstractWeaponBlueprint, val t
         SaveUtil.addAttr(elem, "launcher", type.name)
 
         SaveUtil.addTagBoolIfTrue(elem, "drawUnderShip", drawUnderShip)
-        SaveUtil.addTagBoolIfTrue(elem, "firedByDrone", firedByDrone)
         SaveUtil.addTagInt(elem, "chainDamage", chainDamage, 0)
 
         if (missed != null) {
@@ -450,7 +446,6 @@ abstract class AbstractWeaponProjectile(val type: AbstractWeaponBlueprint, val t
         super.loadPropertiesFromXML(elem, refs)
 
         drawUnderShip = SaveUtil.getOptionalTagBool(elem, "drawUnderShip") ?: false
-        firedByDrone = SaveUtil.getOptionalTagBool(elem, "firedByDrone") ?: false
         chainDamage = SaveUtil.getOptionalTagInt(elem, "chainDamage") ?: 0
 
         missed = SaveUtil.getOptionalTagBool(elem, "missed")

@@ -179,9 +179,6 @@ abstract class AbstractProjectileWeaponInstance(type: AbstractWeaponBlueprint, s
         // from one ship area to another, at which point it switches this.
         projectile.drawUnderShip = false
 
-        // Prevent defence drones from firing on this shot.
-        projectile.firedByDrone = true
-
         projectile.setInitialPath(drone.flightController.position, projectile.calculateTargetPosition())
 
         type.launchSounds?.get()?.play()
