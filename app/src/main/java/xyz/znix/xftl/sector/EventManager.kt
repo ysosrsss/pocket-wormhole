@@ -35,6 +35,12 @@ class EventManager(
             loadEvents(df.parseXML(df[event]), false)
         }
 
+        // With Advanced Edition, some event lists are replaced by a version
+        // that has more events in it.
+        for (name in events.keys.filter { it.startsWith(AE_PREFIX) }) {
+            events[name.removePrefix(AE_PREFIX)] = events.getValue(name)
+        }
+
         // Make sure all the referenced ships do exist
         for (ev in events.values) {
             if (ev is Event) {
@@ -294,10 +300,12 @@ class EventManager(
             "newEvents",
         )
 
+        private const val AE_PREFIX = "OVERRIDE_"
+
         private val AE_FILE_NAMES = listOf(
             "dlcEvents_anaerobic",
-            // "dlcEventsOverwrite", // TODO set up overwrite support
-            "dlcEvents"
+            "dlcEvents",
+            "dlcEventsOverwrite"
         )
     }
 }
