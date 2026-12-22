@@ -91,6 +91,8 @@ public class InGameState extends MainGame.GameState {
     private RoomClickListener pressClickEvent;
     private boolean pressClickedRoom;
     private boolean pressConsumedUi;
+    // The press started on an open window or popup, so it's not for the rooms behind it.
+    private boolean pressOnWindow;
 
     /**
      * The input device from the most recent update() call. Lets UI code read
@@ -1473,6 +1475,7 @@ public class InGameState extends MainGame.GameState {
                     pressClickEvent = clickEvent;
                     pressClickedRoom = false;
                     pressConsumedUi = false;
+                    pressOnWindow = shipUI.isWindowOpen() || shipUI.getPowerPopupOpen();
                 }
 
                 // The tutorial's CONTINUE button is over everything.
@@ -1567,7 +1570,7 @@ public class InGameState extends MainGame.GameState {
             hoveredRoom = null;
         }
 
-        if (hoveredRoom != null && clickEvent != null && mouseDownPrev[Input.MOUSE_LEFT_BUTTON]) {
+        if (hoveredRoom != null && clickEvent != null && mouseDownPrev[Input.MOUSE_LEFT_BUTTON] && !pressOnWindow) {
             var prev = clickEvent;
             clickEvent = null;
             pressClickedRoom = true;
