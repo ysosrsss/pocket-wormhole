@@ -112,6 +112,15 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             return
         }
 
+        // As soon as the crew starts dying the system goes on cooldown, rather
+        // than after their death animation. The end sound isn't played here.
+        if (crew.currentAction == AbstractCrew.Action.DYING) {
+            crew.mindControlledBy = null
+            controlledCrew = null
+            switchToCooldown()
+            return
+        }
+
         // If the crew disappears (most notably because they died), then
         // go to cooldown right away.
         if (!crew.room.ship.crew.contains(crew)) {
