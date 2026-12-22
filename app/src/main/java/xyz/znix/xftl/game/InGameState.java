@@ -389,6 +389,8 @@ public class InGameState extends MainGame.GameState {
             info = visited == 1 ? pick : gameMap.getSectors().get(column).get(0);
             visitedSectors.add(info);
         }
+        if (data.getHiddenCrystalWorld())
+            info = gameMap.enterSecretSector(info);
 
         // Vanilla's own map, from the save's layout seed
         Sector sector = gameMap.generateSector(info, this, data.getSectorLayoutSeed());

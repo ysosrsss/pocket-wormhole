@@ -155,7 +155,7 @@ object VanillaSaveWriter {
         }
 
         w.int(sector.sectorNumber)
-        w.bool(false) // hidden_crystal_world
+        w.bool(sector.info.isSecret) // hidden_crystal_world
 
         // 6. Beacons (in export order - see above)
         w.int(exportOrder.size)

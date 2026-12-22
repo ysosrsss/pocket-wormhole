@@ -331,7 +331,7 @@ class AchievementTracker(private val game: InGameState) {
     }
 
     private fun onSectorReached() {
-        if (beaconSectorName() == "CRYSTAL" && isShip("PLAYER_SHIP_ROCK"))
+        if (beaconSectorName() == "CRYSTAL_HOME" && isShip("PLAYER_SHIP_ROCK"))
             grant("ACH_ROCK_CRYSTAL")
 
         if (sector >= 5) {
