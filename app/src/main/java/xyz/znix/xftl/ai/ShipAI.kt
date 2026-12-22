@@ -23,6 +23,12 @@ import kotlin.random.Random
 class ShipAI(val ship: Ship, val player: Ship) {
     private val fireAtChargeLevel = HashMap<AbstractWeaponInstance, Int>()
 
+    /**
+     * Whether the weapons keep firing during the current cloak, or wait for
+     * it to end. Vanilla flips a coin each time the ship cloaks.
+     */
+    private var fireWhileCloaked = false
+
     private var hadFirstUpdate = !ship.sys.isCurrentlyLoadingSave
 
     /**
@@ -70,7 +76,10 @@ class ShipAI(val ship: Ship, val player: Ship) {
 
         // Constantly try to trigger cloaking, it'll be ignored
         // whenever it's unavailable.
+        val wasCloaked = ship.isCloakActive
         ship.cloaking?.activateCloak()
+        if (ship.isCloakActive && !wasCloaked)
+            fireWhileCloaked = Random.nextBoolean()
 
         // Same for the backup battery.
         ship.backupBattery?.startBattery()
@@ -239,6 +248,11 @@ class ShipAI(val ship: Ship, val player: Ship) {
     private fun updateWeapons() {
         val weapons = ship.weapons ?: return
 
+        // A cloaked ship can't be targeted, not even by weapons that were
+        // charged before it cloaked. And while this ship is cloaked it might
+        // save its shots, as firing cuts the cloak short.
+        val holdFire = player.isCloakActive || (ship.isCloakActive && !fireWhileCloaked)
+
         for ((slot, hp) in ship.hardpoints.withIndex()) {
             val weapon = hp.weapon ?: continue
 
@@ -251,7 +265,7 @@ class ShipAI(val ship: Ship, val player: Ship) {
                 continue
             }
 
-            if (!weapon.isCharged)
+            if (!weapon.isCharged || holdFire)
                 continue
 
             if (weapon.maxTotalCharges > 1) {
