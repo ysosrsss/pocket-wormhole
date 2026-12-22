@@ -172,7 +172,7 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
                 // Don't apply ion damage - this means we hold onto
                 // the power until the cooldown is finished (or
                 // the system is damaged)
-                ionTimer += Cloaking.COOLDOWN
+                addIonLock(Cloaking.COOLDOWN_LEVELS)
             }
         }
 
@@ -188,7 +188,7 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
                 this.projectile = null
 
                 if (destroyedInFlight)
-                    ionTimer += Cloaking.COOLDOWN
+                    addIonLock(Cloaking.COOLDOWN_LEVELS)
             }
             if (!ship.sys.isShipPresent(projectile.target.ship)) {
                 this.projectile = null
@@ -310,7 +310,7 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
 
         projectile.destroyByDisrupt()
         this.projectile = null
-        ionTimer += Cloaking.COOLDOWN
+        addIonLock(Cloaking.COOLDOWN_LEVELS)
     }
 
     /**

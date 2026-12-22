@@ -138,7 +138,7 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
                 // Don't apply ion damage - this means we hold onto
                 // the power until the cooldown is finished (or
                 // the system is damaged)
-                ionTimer += COOLDOWN
+                addIonLock(COOLDOWN_LEVELS)
 
                 animationTimer = FADE_TIMER
 
@@ -191,7 +191,7 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
     }
 
     companion object {
-        const val COOLDOWN = 20f
+        const val COOLDOWN_LEVELS = 4
         const val TIME_PER_POWER = 5f
         const val FADE_TIMER = 0.5f
 

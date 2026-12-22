@@ -241,12 +241,38 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
         )
     }
 
+    /**
+     * Lock this system for the given number of levels, on top of any lock it
+     * already has.
+     *
+     * Vanilla stops at five levels when it adds to a lock. During a hacking
+     * pulse the levels don't add up at all, a new hit starts the lock again.
+     */
+    protected fun addIonLock(levels: Int) {
+        if (levels <= 0)
+            return
+
+        // The small offset is for rounding errors
+        val current = ceil(ionTimer / TIME_PER_ION - 0.001f).toInt()
+        if (current <= 0 || isHackActive) {
+            ionTimer = levels * TIME_PER_ION
+        } else if (current < MAX_STACKED_IONS) {
+            ionTimer += min(levels, MAX_STACKED_IONS - current) * TIME_PER_ION
+        }
+    }
+
     open fun dealDamage(damage: Int, ionDamage: Int) {
         // Add the specified amount of damage, but avoid having more damage than we have power (which
         // would come to a negative amount of available power). Damage can also be negative (the repair
         // bomb has a system damage of -8), and that mustn't repair past undamaged: negative damaged
         // levels would give the system more power than it has bars.
         damagedEnergyLevels = (damagedEnergyLevels + damage).coerceIn(0, energyLevels)
+
+        // Other damage must not turn a system's cooldown into an ion lock.
+        if (ionDamage <= 0 && ionPowerLimit == null) {
+            powerLimitChanged()
+            return
+        }
 
         // Apply ion damage. If we're not already ion-locked, use
         // the current power (don't mind the ugly hack to get it).
@@ -260,7 +286,7 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
             basePower = min(basePower, this.powerSelected)
         }
         ionPowerLimit = basePower - ionDamage
-        ionTimer += 5f * ionDamage
+        addIonLock(ionDamage)
 
         powerLimitChanged()
     }
@@ -701,6 +727,9 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
          * The time in seconds a system is locked per ion damage.
          */
         const val TIME_PER_ION = 5f
+
+        // The most levels an ion lock can be extended to
+        private const val MAX_STACKED_IONS = 5
     }
 }
 
