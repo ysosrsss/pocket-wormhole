@@ -3592,12 +3592,18 @@ public class InGameState extends MainGame.GameState {
             beacon.setOvertaken(true);
         }
 
-        // The modifier is a counter of how long we apply no or double pursuit,
-        // so we have to bring it back towards zero.
+        countDownFleetModifier(sector);
+    }
+
+    /**
+     * The modifier is a counter of how long we apply no or double pursuit,
+     * so every jump has to bring it back towards zero.
+     */
+    private static void countDownFleetModifier(Sector sector) {
         int modifier = sector.getFleetAdvanceModifier();
         if (modifier < 0)
             modifier++;
-        if (modifier > 0)
+        else if (modifier > 0)
             modifier--;
         sector.setFleetAdvanceModifier(modifier);
     }
@@ -3627,6 +3633,7 @@ public class InGameState extends MainGame.GameState {
         // and draws it), but here it doesn't take any beacons by itself.
         Point dangerZone = sector.getDangerZoneCentre();
         dangerZone.setX(dangerZone.getX() + sector.getFleetAdvanceFor(currentBeacon));
+        countDownFleetModifier(sector);
 
         // Vanilla adds a second target once the flagship is two beacons
         // along its path, or is going back along it.
