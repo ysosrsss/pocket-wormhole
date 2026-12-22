@@ -794,17 +794,22 @@ abstract class AbstractCrew(
             }
         }
 
-        if (canManSystem && system?.isMannableBy(this) == true) {
-            val computerPoint = system.configuration.computerPoint!!
+        // Crew with nothing else to do walk to the room's computer whatever
+        // state its system is in, so they're in place once it works again.
+        // While it's ionised, hacked or unpowered they just stand there.
+        val computerPoint = system?.configuration?.computerPoint
+        if (canManSystem && computerPoint != null && system.info.canBeManned) {
             if (computerPoint posEq roomPosition) {
-                currentAction = Action.MANNING
-                return
+                if (system.isMannableBy(this)) {
+                    currentAction = Action.MANNING
+                    return
+                }
             }
 
             // Walk to the computer if no-one is occupying that slot.
             // (don't specify ourselves as the allow argument, as we don't want
             //  to constantly call setTargetRoom when we're standing there)
-            if (room.isSlotFree(computerPoint, mode)) {
+            else if (room.isSlotFree(computerPoint, mode)) {
                 setTargetRoom(room)
             }
         }
