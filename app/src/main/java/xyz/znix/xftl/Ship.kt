@@ -345,6 +345,12 @@ class Ship(
     var maxSuperShield: Int = 5
 
     /**
+     * Whether this ship has already had the full energy shield that comes with
+     * first getting the Zoltan Shield augment (see AugZoltanShield.update).
+     */
+    var zoltanShieldGiven: Boolean = false
+
+    /**
      * The number of points of super-shield this ship currently has.
      */
     var superShield: Int = 0
@@ -2251,6 +2257,7 @@ class Ship(
         SaveUtil.addTagFloat(elem, "stalemateTimer", stalemateTimer, null)
         SaveUtil.addTagInt(elem, "maxSuperShield", maxSuperShield, 5)
         SaveUtil.addTagInt(elem, "superShield", superShield, 0)
+        SaveUtil.addTagBoolIfTrue(elem, "zoltanShieldGiven", zoltanShieldGiven)
         SaveUtil.addTagBoolIfTrue(elem, "automated", isAutomated)
 
         SaveUtil.addAttrRef(elem, "bossManager", refs, boss)
@@ -2462,6 +2469,7 @@ class Ship(
 
         // This must be set after maxSuperShield to avoid it being wrongly clamped
         superShield = SaveUtil.getOptionalTagInt(rootElem, "superShield") ?: 0
+        zoltanShieldGiven = SaveUtil.getOptionalTagBool(rootElem, "zoltanShieldGiven") ?: false
 
         SaveUtil.getAttrRef(rootElem, "bossManager", refs, BossManager::class.java) { boss = it }
 

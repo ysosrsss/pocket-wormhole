@@ -172,6 +172,18 @@ class AugZoltanShield(elem: Element) : AugmentBlueprint(elem) {
         ship.superShield = 5
     }
 
+    // Getting the augment in the middle of a sector (from a store or an event)
+    // gives the shield at once, rather than after the next jump. That's only
+    // for the first one: selling it and buying it back doesn't refill it.
+    override fun update(ship: Ship, dt: Float, totalValue: Float) {
+        super.update(ship, dt, totalValue)
+
+        if (ship.zoltanShieldGiven)
+            return
+        ship.zoltanShieldGiven = true
+        ship.superShield = 5
+    }
+
     companion object {
         const val NAME: String = "ENERGY_SHIELD"
     }
