@@ -1575,10 +1575,10 @@ class Ship(
     }
 
     fun resetAfterJump() {
-        // Recharge the shields
-        shields?.let { it.activeShields = it.selectedShieldBars }
+        // Note that the shields aren't recharged: vanilla ships arrive with the
+        // layers they left with, and the missing ones charge back as usual.
 
-        // And reset the FTL drive
+        // Reset the FTL drive
         ftlChargeProgress = 0f
 
         // Jumping clears the super shield (if the augment is
