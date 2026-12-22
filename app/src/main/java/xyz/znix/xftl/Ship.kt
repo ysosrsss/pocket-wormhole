@@ -1490,14 +1490,17 @@ class Ship(
         }
 
         // Crew stun: stunChance weapons (Heavy Lasers, crystal weapons, the
-        // Vengeance shard) roll a chance and vanilla always stuns for 3
-        // seconds when it procs (see the comment on
-        // AbstractWeaponBlueprint.stunChance); the AE weapons with a <stun>
+        // Vengeance shard) roll a chance for each crewmember, in Advanced
+        // Edition only, and vanilla always stuns for 3 seconds when it procs
+        // (see the comment on AbstractWeaponBlueprint.stunChance); the AE
+        // weapons with a <stun>
         // tag (stun bombs, ion stun) stun everyone in the room for the
         // stated duration unconditionally.
-        if (damage.stunChance > 0 && Random.rollChance(damage.stunChance)) {
-            for (crewMember in target.crew)
-                crewMember.stun(3f)
+        if (damage.stunChance > 0 && sys.isAdvancedEdition) {
+            for (crewMember in target.crew) {
+                if (Random.rollChance(damage.stunChance))
+                    crewMember.stun(3f)
+            }
         }
         if (damage.stunDuration > 0) {
             for (crewMember in target.crew)
@@ -1585,6 +1588,10 @@ class Ship(
 
     fun crewWeaponDamage(target: Room, damage: Float, dmg: Damage) {
         for (crew in target.crew) {
+            // Healing weapons only work on the crew of the ship that fired them
+            if (damage < 0f && dmg.owner != null && crew.homeShip != dmg.owner)
+                continue
+
             crew.dealDamage(ShipDamage(damage, dmg))
         }
     }

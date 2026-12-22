@@ -251,6 +251,7 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
                 return
 
             val damage = Damage(type)
+            damage.owner = owner
             // TODO implement chain damage for bombs
 
             if (missed) {
