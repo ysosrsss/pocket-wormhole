@@ -96,9 +96,6 @@ class AntiPersonnelDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         // boarding drone gets.
         override val attackDamageMult: Float get() = 1.2f
 
-        // Crew drones move at half speed.
-        override val movementSpeed: Float get() = BASE_MOVEMENT_SPEED * 0.5f
-
         override fun update(dt: Float) {
             super.update(dt)
 

@@ -50,5 +50,6 @@ class RepairDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
     private inner class RepairPawn(room: Room) : AbstractIndoorsDrone.Pawn(room) {
         override val canRepair: Boolean get() = true
         override val repairSpeed: Float get() = 2f
+        override val maxHealth: Float get() = 25f
     }
 }

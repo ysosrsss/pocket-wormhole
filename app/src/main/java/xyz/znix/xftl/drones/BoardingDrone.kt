@@ -3,6 +3,7 @@ package xyz.znix.xftl.drones
 import org.jdom2.Element
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.crew.AbstractCrew
+import xyz.znix.xftl.crew.LivingCrew
 import xyz.znix.xftl.f
 import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.math.ConstPoint
@@ -12,17 +13,36 @@ import xyz.znix.xftl.savegame.ObjectRefs
 import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.savegame.SaveUtil
 import xyz.znix.xftl.weapons.AbstractWeaponBlueprint
+import xyz.znix.xftl.weapons.Damage
 import xyz.znix.xftl.weapons.DroneBlueprint
 import xyz.znix.xftl.weapons.FlyingDroneProjectile
 
 class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
-    // TODO support the Ion Intruder drone, which I can't find anything other
-    //  than it's name to tell it apart?
+    /**
+     * The Ion Intruder doesn't fight or sabotage systems. Instead, it regularly
+     * ionises the system in its room and stuns the crew there, then moves on.
+     *
+     * Nothing but the name tells it apart in the blueprint.
+     */
+    private val isIonIntruder: Boolean = type.name == "BOARDER_ION"
+
+    /** The room an Ion Intruder last let off a pulse in, which it avoids. */
+    var lastIonisedRoom: Room? = null
+        private set
+
+    /** The time since the last pulse, or since the last time it had to be called off. */
+    private var pulseTimer = 0f
+
+    /** How long the Ion Intruder has been charging a pulse for, or null if it isn't. */
+    private var pulseCharge: Float? = null
 
     override val occupancySlotType get() = AbstractCrew.SlotType.INTRUDER
 
     // It looks like anti-personnel and boarding drones use the same images?
     override val pawnCodename: String get() = "battle"
+
+    // The Ion Intruder has its own animations, but there's no race for it.
+    override val pawnSpriteName: String get() = if (isIonIntruder) "boarder_ion" else pawnCodename
 
     private var projectile: FlyingDrone? = null
 
@@ -53,37 +73,56 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         ownerShip.projectiles += projectile!!
     }
 
+    // Which room the drone goes to is up to IntruderCrewAI.
     override fun updatePawn(dt: Float) {
-        val pawn = this.pawn!!
+        if (isIonIntruder)
+            updatePulse(dt)
+    }
 
-        // Once the ship we're aboard is no longer at war with the ship
-        // that deployed us - for example all of its crew were just killed -
-        // stop looking for things to break and stand idle (GitHub issue #50).
-        if (!pawn.standingShipHostile)
+    private fun updatePulse(dt: Float) {
+        val pawn = pawn as? BoardingPawn ?: return
+        if (pawn.isStunned || pawn.currentAction == AbstractCrew.Action.DYING)
             return
 
-        // Are we moving somewhere
-        if (pawn.pathingTarget != null)
-            return
+        val charge = pulseCharge
+        if (charge == null) {
+            // This keeps counting while walking, but the charge is then lost.
+            pulseTimer += dt
+            if (pulseTimer > PULSE_INTERVAL) {
+                pulseTimer = 0f
+                pulseCharge = 0f
+                ownerShip.sys.sounds.getSampleOrWarn("ionBoarderCharge")?.play()
+            }
+        } else if (pawn.pathingTarget != null || !pawn.standingShipHostile || !roomHasWorkingSystem(pawn.room)) {
+            pulseCharge = null
+        } else if (charge + dt < PULSE_CHARGE_TIME) {
+            pulseCharge = charge + dt
+        } else {
+            pulseCharge = null
+            pulseTimer = 0f
+            firePulse(pawn)
+        }
 
-        // Do we have unfinished business here?
-        if (roomHasWorkingSystem(pawn.room))
-            return
-        if (roomContainsHostileCrew(pawn.room))
-            return
+        pawn.updateChargeAnimation()
+    }
 
-        // Pick a random room to go and punch up the contents of.
-        // It can either have a non-broken system or it can have friendly (to
-        // the ship, not to the drone) crew.
-        val candidates = ship.rooms.filter { roomContainsHostileCrew(it) || roomHasWorkingSystem(it) }
+    private fun firePulse(pawn: Pawn) {
+        val room = pawn.room
+        lastIonisedRoom = room
+        ownerShip.sys.sounds.getSampleOrWarn("ionHit1")?.play()
 
-        // Nothing more to break and kill :(
-        if (candidates.isEmpty())
-            return
+        room.ship.damage(room, Damage().apply { ionDamage = PULSE_ION_DAMAGE })
 
-        // If the room is full this won't do anything, but it doesn't matter
-        // as we'll just try again next update.
-        pawn.setTargetRoom(candidates.random())
+        // Only the enemies of the ship that sent the drone are stunned.
+        for (crew in room.crew) {
+            val crewOwner = when (crew) {
+                is LivingCrew -> crew.ownerShip
+                is Pawn -> crew.drone.ownerShip
+                else -> null
+            }
+            if (crewOwner != ownerShip)
+                crew.stun(PULSE_STUN_TIME)
+        }
     }
 
     override fun update(dt: Float) {
@@ -112,10 +151,6 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
             // greeted by a defence drone.
             destroy()
         }
-    }
-
-    private fun roomContainsHostileCrew(room: Room): Boolean {
-        return room.crew.any { it.mode == AbstractCrew.SlotType.CREW }
     }
 
     private fun roomHasWorkingSystem(room: Room): Boolean {
@@ -151,6 +186,12 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
     override fun saveToXML(elem: Element, refs: ObjectRefs) {
         super.saveToXML(elem, refs)
 
+        if (isIonIntruder) {
+            SaveUtil.addAttrFloat(elem, "pulseTimer", pulseTimer)
+            pulseCharge?.let { SaveUtil.addAttrFloat(elem, "pulseCharge", it) }
+            lastIonisedRoom?.let { SaveUtil.addRoomRef(elem, "lastIonisedRoom", refs, it) }
+        }
+
         if (projectile != null) {
             val projectileElem = Element("projectile")
             SaveUtil.addRoomRef(elem, "targetRoom", refs, projectile!!.target)
@@ -170,6 +211,13 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
             }
         }
 
+        // These are missing in saves from before the Ion Intruder did anything.
+        pulseTimer = elem.getAttributeValue("pulseTimer")?.toFloat() ?: 0f
+        pulseCharge = elem.getAttributeValue("pulseCharge")?.toFloat()
+        if (elem.getChild("lastIonisedRoom") != null) {
+            SaveUtil.getRoomRef(elem, "lastIonisedRoom", refs) { lastIonisedRoom = it }
+        }
+
         super.loadFromXML(elem, refs, containingShip)
     }
 
@@ -184,7 +232,7 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
 
         // The portrait frame of the robot, which is shown on top
         // of the thruster sprite
-        val portrait = game.animations["battle_portrait"].spriteAt(game, 0)
+        val portrait = game.animations["${pawnSpriteName}_portrait"].spriteAt(game, 0)
 
         val thruster = game.getImg("img/ship/drones/boarder_engine.png")
 
@@ -222,6 +270,9 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
 
             // Spawn the drone pawn in the target room
             spawn(target)
+
+            // Breaking through the hull always leaves a breach.
+            target.ship.damage(target, Damage().apply { breachChance = 100 })
 
             // If the drone ended up in a different room due to
             // the target being full, move it back but leave it
@@ -300,9 +351,38 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
     private inner class BoardingPawn(room: Room) : AbstractIndoorsDrone.Pawn(room) {
         // Always fight by shooting a laser
         override val canPunch: Boolean get() = false
-        override val canFight: Boolean get() = true
+        override val canFight: Boolean get() = !isIonIntruder
+        override val canSabotage: Boolean get() = !isIonIntruder
         override val attackDamageMult: Float get() = 1.2f
 
-        override val maxHealth: Float get() = 150f
+        override val maxHealth: Float get() = if (isIonIntruder) 125f else 150f
+
+        private var showingCharge = false
+
+        override fun updateAnimation() {
+            if (pulseCharge != null && isActive) {
+                showingCharge = true
+                icon = game.animations["${codename}_ion"].startSingle(game)
+                return
+            }
+            showingCharge = false
+            super.updateAnimation()
+        }
+
+        /** Switch to or from the charging animation, if required. */
+        fun updateChargeAnimation() {
+            if (showingCharge != (pulseCharge != null))
+                updateAnimation()
+        }
+    }
+
+    companion object {
+        // How long the Ion Intruder waits between pulses, and how long it then
+        // charges for: the one-second animation, then a short pause.
+        private const val PULSE_INTERVAL = 6f
+        private const val PULSE_CHARGE_TIME = 1f + 1.25f
+
+        private const val PULSE_ION_DAMAGE = 3
+        private const val PULSE_STUN_TIME = 6f
     }
 }

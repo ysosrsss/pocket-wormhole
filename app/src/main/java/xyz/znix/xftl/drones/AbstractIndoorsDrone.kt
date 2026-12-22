@@ -34,6 +34,12 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
     abstract val pawnCodename: String
 
     /**
+     * The name used for the pawn's animations, if they're not the ones
+     * of the [pawnCodename] race.
+     */
+    open val pawnSpriteName: String get() = pawnCodename
+
+    /**
      * The ship this drone is aboard. This may be different to [ownerShip],
      * in the case of boarding drones.
      */
@@ -142,6 +148,8 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
 
         val drone: AbstractIndoorsDrone = this@AbstractIndoorsDrone
 
+        override val codename: String get() = this@AbstractIndoorsDrone.pawnSpriteName
+
         var powerUpDuration: Float = 0f
         var runningLastUpdate: Boolean = false
 
@@ -153,6 +161,12 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
         override val fireDamageMult: Float get() = 0f
 
         override val mode: SlotType get() = occupancySlotType
+
+        // All the crew drones walk at half the speed of a human.
+        override val movementSpeed: Float get() = BASE_MOVEMENT_SPEED * 0.5f
+
+        /** False while the drone is off, or still starting up. */
+        val isActive: Boolean get() = isRunning && powerUpDuration == 0f
 
         override val providesPlayerVision: Boolean get() = isPowered && ownerShip.isPlayerShip
 
