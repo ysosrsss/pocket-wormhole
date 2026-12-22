@@ -519,7 +519,7 @@ data class Door(val position: ConstPoint, val left: Room?, val right: Room?, val
         }
 
         if (isHacked) {
-            return crew.mode == AbstractCrew.SlotType.CREW
+            return crew.belongsToThisShip
         }
 
         // If there isn't a doors system, the door isn't locked.
@@ -528,7 +528,7 @@ data class Door(val position: ConstPoint, val left: Room?, val right: Room?, val
             return false
         }
 
-        return crew.mode == AbstractCrew.SlotType.INTRUDER
+        return !crew.belongsToThisShip
     }
 
     companion object {

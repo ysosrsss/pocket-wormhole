@@ -130,6 +130,8 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
             return side
         }
 
+    override val belongsToThisShip: Boolean get() = room.ship == ownerShip
+
     override val suffocationMultiplier: Float
         get() {
             getAugmentValue(AugmentBlueprint.OXYGEN_MASKS)?.let { return it }
