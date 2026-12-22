@@ -39,33 +39,38 @@ class IntruderCrewAI(private val ship: Ship) {
         val doors = ship.doorsSystem
         hasWorkingDoors = doors?.let { it.undamagedEnergy > 0 } ?: false
 
-        // Pick the room each crew should attack, and assign that to the crew
-        // and all subsequent crew. Thus the subsequent crew will still go to
-        // a different room if that's better for them, but otherwise they'll
-        // stick together.
-        var lastCrewAssignment: Room? = null
-        for (crew in aiCrew) {
-            val currentlyAssigned = currentTarget(crew)
+        // Pick the room the first boarder should attack, and send everyone
+        // else there too so they stick together. If someone doesn't fit, they
+        // pick another room and lead the rest there.
+        var leaderIdx = 0
+        while (leaderIdx < aiCrew.size) {
+            val leader = aiCrew[leaderIdx]
 
-            // If the room the last crew was in is full, we can't carry across
-            // their assignment - revert to this crew's actual current assignment.
-            if (lastCrewAssignment?.anySlotsFree(AbstractCrew.SlotType.INTRUDER, crew) == false) {
-                lastCrewAssignment = null
+            // Boarders in sealed-off rooms (the flagship's artillery) can't lead
+            if (leader.room.doors.isEmpty()) {
+                leaderIdx++
+                continue
             }
 
-            val assignment = pickNextRoom(crew, currentlyAssigned, lastCrewAssignment)
-            lastCrewAssignment = assignment
+            val target = pickNextRoom(leader)
 
-            val target = crew.pathingTarget?.room
+            var nextIdx = leaderIdx
+            while (nextIdx < aiCrew.size) {
+                val crew = aiCrew[nextIdx]
 
-            // If we're either stationary in, or currently walking towards
-            // the assigned room, we don't have to re-assign them.
-            if (target == assignment)
-                continue
-            if (target == null && crew.room == assignment)
-                continue
+                // If someone is either stationary in, or currently walking
+                // towards the target room, we don't have to re-assign them.
+                if (currentTarget(crew) != target && !crew.setTargetRoom(target))
+                    break
 
-            crew.setTargetRoom(assignment)
+                nextIdx++
+            }
+
+            // If the leader couldn't go to the room it picked, neither can the others.
+            if (nextIdx == leaderIdx)
+                return
+
+            leaderIdx = nextIdx
         }
     }
 
@@ -73,26 +78,20 @@ class IntruderCrewAI(private val ship: Ship) {
         return crew.pathingTarget?.room ?: crew.room
     }
 
-    private fun pickNextRoom(crew: AbstractCrew, currentlyAssigned: Room, preferred: Room?): Room {
-        // Note that preferred is the room the previous crewmember is assigned
-        // to, so use that unless we have a good reason not to.
-        val defaultTask = when {
-            preferred == null -> currentlyAssigned
-            roomPriority(crew, currentlyAssigned) < roomPriority(crew, preferred) -> currentlyAssigned
-            else -> preferred
-        }
+    private fun pickNextRoom(crew: AbstractCrew): Room {
+        val currentlyAssigned = currentTarget(crew)
 
         // For all the rooms, check their priorities and see which ones are
         // more important than the currently assigned tasks. If there's
         // multiple equally-most-important rooms, pick one at random.
 
-        val currentPriority = roomPriority(crew, defaultTask)
+        val currentPriority = roomPriority(crew, currentlyAssigned)
 
         val mostImportant = ArrayList<Room>()
         var mostImportantPriority = 1000
 
         for (room in ship.rooms) {
-            if (!room.anySlotsFree(AbstractCrew.SlotType.INTRUDER, crew))
+            if (room.doors.isEmpty() || !room.anySlotsFree(AbstractCrew.SlotType.INTRUDER, crew))
                 continue
 
             val priority = roomPriority(crew, room)
@@ -126,13 +125,13 @@ class IntruderCrewAI(private val ship: Ship) {
 
         if (mostImportant.isEmpty()) {
             // Nothing is more important than the current task
-            return defaultTask
+            return currentlyAssigned
         }
 
         // If the tasks tie with the current task, then keep it to avoid
         // constantly switching tasks.
         if (mostImportantPriority >= currentPriority) {
-            return defaultTask
+            return currentlyAssigned
         }
 
         // If there's one or more rooms that are more important than the
@@ -146,7 +145,6 @@ class IntruderCrewAI(private val ship: Ship) {
         // TODO ion intruder drone handling
 
         val hasEnemies = room.crew.any { it.mode == AbstractCrew.SlotType.CREW }
-        val numBoarders = room.crew.count { it.mode == AbstractCrew.SlotType.INTRUDER }
 
         // Note that hasWorkingDoors is true for level 1 doors, which
         // is likely a bug in vanilla.
@@ -164,11 +162,8 @@ class IntruderCrewAI(private val ship: Ship) {
         if (hasAirDanger)
             priority += 70
 
-        // Add 5 points for completely full rooms, as this prevents the crew
-        // from having a numerical advantage.
-        // Note this only applies to the crew currently in the room, not the
-        // crew pathing towards it.
-        if (numBoarders != room.width * room.height) {
+        // Slightly prefer rooms the whole boarding party fills exactly
+        if (aiCrew.size != room.width * room.height) {
             priority += 5
         }
 
