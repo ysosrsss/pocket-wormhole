@@ -1884,7 +1884,9 @@ class Ship(
             return false
         }
 
-        if (item is AbstractWeaponBlueprint) {
+        // Without a weapons system (or a drone control system, below) there are
+        // no slots to put it in, so it goes in the cargo hold.
+        if (item is AbstractWeaponBlueprint && weapons != null) {
             val weaponSlotCount = weaponSlots ?: hardpoints.size
 
             for (slot in 0 until weaponSlotCount) {
