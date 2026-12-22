@@ -3515,6 +3515,11 @@ public class InGameState extends MainGame.GameState {
             intruder.jumpTo(slot);
         }
 
+        if (resources.getIntrudersBreach() && !resources.getIntruders().isEmpty()) {
+            intruderRoom.spawnBreach();
+            player.setHealth(player.getHealth() - 1);
+        }
+
         // Apply the hull damage. Vanilla plays its eventDamage explosion
         // (a large explosion sample) once for the damage an event deals.
         // Negative amounts are hull REPAIRS - vanilla plays nothing for
@@ -3562,11 +3567,15 @@ public class InGameState extends MainGame.GameState {
 
             player.damage(targetRoom, Damage.hullAndSys(damage.getAmount()), null);
 
-            if (damage.getEffectFire()) {
+            // Like vanilla, a random effect is either a fire or a breach
+            boolean randomFire = damage.getEffectRandom() && Random.Default.nextBoolean();
+            boolean randomBreach = damage.getEffectRandom() && !randomFire;
+
+            if (damage.getEffectFire() || randomFire) {
                 targetRoom.spawnFire();
                 targetRoom.spawnFire();
             }
-            if (damage.getEffectBreach()) {
+            if (damage.getEffectBreach() || randomBreach) {
                 targetRoom.spawnBreach();
             }
 

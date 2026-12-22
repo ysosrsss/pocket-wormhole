@@ -58,6 +58,9 @@ class ResourceSet() : Map<Resource, Int> {
     val crew = ArrayList<LivingCrewInfo>()
     val lostCrew = ArrayList<RemoveCrewEval>()
     val intruders = ArrayList<LivingCrewInfo>()
+
+    /** See [xyz.znix.xftl.sector.Event.boardersBreach]. */
+    var intrudersBreach: Boolean = false
     val damage = ArrayList<EventHullDamage>()
     val upgrades = ArrayList<EventSystemUpgrade>()
 
@@ -141,6 +144,7 @@ class ResourceSet() : Map<Resource, Int> {
         this.crew += other.crew
         this.lostCrew += other.lostCrew
         this.intruders += other.intruders
+        this.intrudersBreach = this.intrudersBreach || other.intrudersBreach
         this.damage += other.damage
         this.modifyPursuit += other.modifyPursuit
     }
@@ -154,6 +158,7 @@ class ResourceSet() : Map<Resource, Int> {
         crew.clear()
         lostCrew.clear()
         intruders.clear()
+        intrudersBreach = false
         damage.clear()
         upgrades.clear()
         modifyPursuit = 0
@@ -184,6 +189,9 @@ class ResourceSet() : Map<Resource, Int> {
             elem.addContent(crewElem)
         }
 
+        if (intrudersBreach)
+            elem.setAttribute("intrudersBreach", "true")
+
         for (removeCrew in lostCrew) {
             val crewElem = Element("removeCrew")
             crewElem.setAttribute("rid", refs[removeCrew.crew])
@@ -204,6 +212,7 @@ class ResourceSet() : Map<Resource, Int> {
             hullDamage.system?.let { damageElem.setAttribute("system", it) }
             damageElem.setAttribute("fire", hullDamage.effectFire.toString())
             damageElem.setAttribute("breach", hullDamage.effectBreach.toString())
+            damageElem.setAttribute("random", hullDamage.effectRandom.toString())
             elem.addContent(damageElem)
         }
 
@@ -243,6 +252,8 @@ class ResourceSet() : Map<Resource, Int> {
             intruders += LivingCrewInfo.generateWithName(blueprint, game, name)
         }
 
+        intrudersBreach = elem.getAttributeValue("intrudersBreach") == "true"
+
         for (crewElem in elem.getChildren("removeCrew")) {
             val objectId = crewElem.getAttributeValue("rid")
 
@@ -263,7 +274,8 @@ class ResourceSet() : Map<Resource, Int> {
             val system: String? = damageElem.getAttributeValue("system")
             val fire = damageElem.getAttributeValue("fire")!!.toBoolean()
             val breach = damageElem.getAttributeValue("breach")!!.toBoolean()
-            damage += EventHullDamage(amount, system, fire, breach)
+            val random = damageElem.getAttributeValue("random") == "true"
+            damage += EventHullDamage(amount, system, fire, breach, random)
         }
 
         for (upgradeElem in elem.getChildren("upgrade")) {

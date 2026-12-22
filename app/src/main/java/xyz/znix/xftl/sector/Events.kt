@@ -64,6 +64,9 @@ class Event(
     val boarderRace: String?
     val boarderCount: IntRange
 
+    /** If true, the boarders break through the hull: a breach in their room, and one hull damage. */
+    val boardersBreach: Boolean = elem.getChild("boarders")?.getAttributeValue("breach")?.toBoolean() ?: false
+
     val statuses: List<EventStatus>
     val removedStuff: List<String>
 
@@ -204,7 +207,7 @@ class Event(
             val isFire = effect == "fire" || effect == "all"
             val isBreach = effect == "breach" || effect == "all"
 
-            hullDamage.add(EventHullDamage(amount, system, isFire, isBreach))
+            hullDamage.add(EventHullDamage(amount, system, isFire, isBreach, effect == "random"))
         }
 
         systemUpgrades = ArrayList()
@@ -387,6 +390,7 @@ class Event(
         // Spawn boarders
         if (boarderRace != null) {
             val count = boarderCount.random()
+            resourcesGained.intrudersBreach = boardersBreach
             for (i in 0 until count) {
                 val race = game.lootPool.getCrewOrRandom(rand, boarderRace)
                 resourcesGained.intruders.add(LivingCrewInfo.generateRandom(race, game))
@@ -515,7 +519,10 @@ class EventHullDamage(
     val system: String?,
 
     val effectFire: Boolean,
-    val effectBreach: Boolean
+    val effectBreach: Boolean,
+
+    /** Either a fire or a breach, picked when the damage is done. */
+    val effectRandom: Boolean = false
 )
 
 class EventSystemUpgrade(val amount: Int, val system: String)
