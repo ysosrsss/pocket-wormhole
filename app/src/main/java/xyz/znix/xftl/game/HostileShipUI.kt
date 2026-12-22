@@ -296,6 +296,13 @@ class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
             1f, Constants.SHIP_HEALTH_HIGH
         )
 
+        if (enemy.shields == null && enemy.superShield != 0) {
+            // A Zoltan shield works without a shields system
+            val shieldsY = hullY + 27
+            renderSmallbar(textX, shieldsY, "status_shields", filter, textColour)
+            drawSuperShieldBar(g, enemy, textX + 7, shieldsY + 15 + 5)
+        }
+
         enemy.shields?.let { shields ->
             // Draw the shield bubbles
             val shieldsY = hullY + 27
@@ -317,19 +324,7 @@ class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
             }
 
             if (enemy.superShield != 0) {
-                // TODO support ships with a super-shield but no shields system
-                bubbleX += 10
-                val superShieldY = shieldsY + 15 + 5
-
-                // The flagship's 12-point shield uses its own, wider bar art
-                // (the regular one has five notches).
-                val bar = if (enemy.maxSuperShield > 5) superShieldBarBoss else superShieldBar
-                bar.draw(bubbleX, superShieldY)
-
-                val maxWidth = bar.width - 6f
-                val width = maxWidth * enemy.superShield / enemy.maxSuperShield
-                g.colour = Constants.SYS_ENERGY_ACTIVE
-                g.fillRect(bubbleX + 3f, superShieldY + 3f, width, 7f)
+                drawSuperShieldBar(g, enemy, bubbleX + 10, shieldsY + 15 + 5)
             } else if (shields.rechargeTimer != 0f) {
                 // Draw the charge bar
                 shieldChargeBar.draw(textX + 5, shieldsY + 39)
@@ -425,6 +420,18 @@ class HostileShipUI(private val game: InGameState, private val enemy: Ship) {
 
         val leftX = centreX - jumpWarningFont.getWidth(message) / 2
         UIUtils.drawStringWithGlow(game, jumpWarningFont, message, leftX, y, GlowColour.RED, alpha)
+    }
+
+    private fun drawSuperShieldBar(g: Graphics, enemy: Ship, x: Int, y: Int) {
+        // The flagship's 12-point shield uses its own, wider bar art
+        // (the regular one has five notches).
+        val bar = if (enemy.maxSuperShield > 5) superShieldBarBoss else superShieldBar
+        bar.draw(x, y)
+
+        val maxWidth = bar.width - 6f
+        val width = maxWidth * enemy.superShield / enemy.maxSuperShield
+        g.colour = Constants.SYS_ENERGY_ACTIVE
+        g.fillRect(x + 3f, y + 3f, width, 7f)
     }
 
     private fun renderSmallbar(x: Int, y: Int, key: String, filter: Colour, textColour: Colour) {
