@@ -15,7 +15,6 @@ import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.savegame.SaveUtil
 import xyz.znix.xftl.sys.Input
 import kotlin.math.max
-import kotlin.math.min
 
 class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
     override val sortingType: SortingType get() = SortingType.CLOAKING
@@ -27,6 +26,9 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
      * The time remaining on the cloak, or null if the cloak is inactive.
      */
     var timeRemaining: Float? = null
+
+    /** The [duration] that [timeRemaining] was counted for, if it's known. */
+    private var timedDuration: Float? = null
 
     val active: Boolean get() = timeRemaining != null
 
@@ -93,6 +95,7 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             return
 
         this@Cloaking.timeRemaining = duration
+        timedDuration = duration
         animationTimer = FADE_TIMER
 
         // The cloak sound only plays when the user unpauses
@@ -117,17 +120,14 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
         animationTimer = max(0f, animationTimer - dt)
 
         if (timeRemaining != null) {
-            timeRemaining = timeRemaining!! - dt
+            // If the system's power changes, for example because it's damaged,
+            // the time that's left changes in proportion.
+            timeRemaining = timeRemaining!! * duration / (timedDuration ?: duration) - dt
+            timedDuration = duration
 
             // Hacking ends a cloak immediately
             if (isHackActive)
                 timeRemaining = 0f
-
-            // If the system is damaged, that caps the amount of remaining cloak time
-            // Note that this means some damage won't have an effect - if
-            // a power bar is damaged after it's contribution to the cloak is
-            // over, it won't have any effect.
-            timeRemaining = min(timeRemaining!!, duration)
 
             // We have to check for powerSelected here, since the above
             // won't work if the system is fully broken since duration is

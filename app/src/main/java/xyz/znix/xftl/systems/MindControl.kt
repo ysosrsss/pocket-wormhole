@@ -25,6 +25,9 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
      */
     var timeRemaining: Float? = null
 
+    /** The [duration] that [timeRemaining] was counted for, if it's known. */
+    private var timedDuration: Float? = null
+
     val active: Boolean get() = timeRemaining != null
 
     var controlledCrew: LivingCrew? = null
@@ -77,11 +80,10 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
             return
         }
 
-        // Clamp the timer, so if the system is damaged it cuts down
-        // the remaining time.
-        val clamped = oldTime.coerceAtMost(duration)
-
-        val newTime = clamped - dt
+        // If the system's power changes, for example because it's damaged, the
+        // time that's already passed still counts towards the new duration.
+        val newTime = oldTime + duration - (timedDuration ?: duration) - dt
+        timedDuration = duration
         if (newTime <= 0) {
             switchToCooldown()
             return
@@ -193,6 +195,7 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
         crew.mindControlledBy = this
         controlledCrew = crew
         timeRemaining = duration
+        timedDuration = duration
 
         startSound.play()
     }
@@ -259,6 +262,7 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
         crew.mindControlledBy = this
         controlledCrew = crew
         timeRemaining = duration
+        timedDuration = duration
 
         startSound.play()
     }
