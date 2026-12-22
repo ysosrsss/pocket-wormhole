@@ -170,8 +170,10 @@ class Event(
         }
 
         val auto = elem.getChild("autoReward")
-        autoRewards = if (auto != null) {
-            val type = RewardType.valueOf(auto.textTrim.toUpperCase())
+        // Like vanilla, a type that doesn't exist gives nothing. There's one of
+        // those in dlcEventsOverwrite: 'scrap', rather than 'scrap_only'.
+        val type = RewardType.values().firstOrNull { it.name == auto?.textTrim?.toUpperCase() }
+        autoRewards = if (auto != null && type != null) {
             val tier = RewardTier.fromName(auto.getAttributeValue("level"))
             Pair(type, tier)
         } else {
