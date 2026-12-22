@@ -3447,9 +3447,10 @@ public class InGameState extends MainGame.GameState {
     }
 
     public void givePlayerResources(@NotNull ResourceSet resources) {
-        player.setFuelCount(player.getFuelCount() + resources.getFuel());
-        player.setDronesCount(player.getDronesCount() + resources.getDroneParts());
-        player.setMissilesCount(player.getMissilesCount() + resources.getMissiles());
+        // Events can take more than the player has, that leaves them with none.
+        player.setFuelCount(Math.max(0, player.getFuelCount() + resources.getFuel()));
+        player.setDronesCount(Math.max(0, player.getDronesCount() + resources.getDroneParts()));
+        player.setMissilesCount(Math.max(0, player.getMissilesCount() + resources.getMissiles()));
 
         int scrapGain = resources.getScrap();
 
@@ -3460,7 +3461,7 @@ public class InGameState extends MainGame.GameState {
             scoreScrapCollected += scrapGain;
         }
 
-        player.setScrap(player.getScrap() + applyScrapModifiers(scrapGain));
+        player.setScrap(Math.max(0, player.getScrap() + applyScrapModifiers(scrapGain)));
 
         // Repair Arm: repairs 2 hull every time scrap is collected (wiki).
         if (scrapGain > 0 && player.getAugmentValue(AugmentBlueprint.REPAIR_ARM) > 0f) {
