@@ -698,10 +698,9 @@ abstract class AbstractCrew(
                 }
             }, {
                 // If we're punching someone always attack them, otherwise pick
-                // someone in the room at random to shoot. Keep shooting the
-                // crewmember we already targeted while they're still valid -
-                // re-rolling every attack made the facing jump randomly between
-                // shots (GitHub issues #57, #60).
+                // someone in the room at random to shoot. Like vanilla, this
+                // is picked again for every shot, so the damage is spread over
+                // everyone in the room.
                 enemyToAttack = pickFightingTarget(sameCell, hostiles)
             })
 
@@ -1067,15 +1066,11 @@ abstract class AbstractCrew(
      */
     /**
      * Pick who to fight this attack cycle: whoever occupies our cell
-     * (melee) takes priority, then we stick with our current target while
-     * they're still a valid hostile - re-rolling every attack made the
-     * facing jump randomly between shots (GitHub issues #57, #60) - and
-     * only brand-new fights pick a target at random.
+     * (melee) takes priority, otherwise it's a random hostile.
      */
     internal fun pickFightingTarget(sameCell: AbstractCrew?, hostiles: List<AbstractCrew>): AbstractCrew {
         return when {
             sameCell != null -> sameCell
-            hostiles.contains(enemyToAttack) -> enemyToAttack!!
             else -> hostiles.random()
         }
     }
