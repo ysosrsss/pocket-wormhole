@@ -3,6 +3,7 @@ package xyz.znix.xftl.ai
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.crew.AbstractCrew
 import xyz.znix.xftl.drones.AbstractIndoorsDrone
+import xyz.znix.xftl.drones.BoardingDrone
 import xyz.znix.xftl.layout.Room
 
 class IntruderCrewAI(private val ship: Ship) {
@@ -13,11 +14,15 @@ class IntruderCrewAI(private val ship: Ship) {
         // Update the list of AI-controllable crew
         aiCrew.clear()
         for (crew in ship.crew) {
-            // TODO sort out the drone AI
-            if (crew is AbstractIndoorsDrone.Pawn)
+            if (crew.mode != AbstractCrew.SlotType.INTRUDER)
                 continue
 
-            if (crew.mode != AbstractCrew.SlotType.INTRUDER)
+            // Boarding drones pick their rooms together with the boarders,
+            // as long as they're switched on. Once the ship they're aboard
+            // is no longer at war with the ship that deployed them - for
+            // example all of its crew were just killed - they stand idle
+            // (GitHub issue #50).
+            if (crew is AbstractIndoorsDrone.Pawn && (!crew.isActive || !crew.standingShipHostile))
                 continue
 
             if (crew.playerControllable)
@@ -143,8 +148,6 @@ class IntruderCrewAI(private val ship: Ship) {
     private fun roomPriority(crew: AbstractCrew, room: Room): Int {
         // See CrewAI::PrioritizeIntruderRoom in doc/crew-ai
 
-        // TODO ion intruder drone handling
-
         val hasEnemies = room.crew.any { it.mode == AbstractCrew.SlotType.CREW }
         val numBoarders = room.crew.count { it.mode == AbstractCrew.SlotType.INTRUDER }
 
@@ -175,6 +178,11 @@ class IntruderCrewAI(private val ship: Ship) {
         // Prefer adjacent rooms
         if (crew.room != room && !crew.room.connectedTo(room)) {
             priority += 10
+        }
+
+        // Ion intruders move on after each pulse
+        if (((crew as? AbstractIndoorsDrone.Pawn)?.drone as? BoardingDrone)?.lastIonisedRoom == room) {
+            priority += 100
         }
 
         // Strongly prefer rooms with a system we can attack

@@ -81,7 +81,7 @@ abstract class AbstractCrew(
         return true
     }
 
-    val codename: String get() = blueprint.name
+    open val codename: String get() = blueprint.name
 
     var icon: FTLAnimation
     open val backImg: Image? = initialRoom.ship.sys.getImgIfExists("img/people/${codename}_color.png")
@@ -177,6 +177,9 @@ abstract class AbstractCrew(
     open val fireFightingSpeed: Float get() = 1f
     open val canPunch: Boolean get() = true
     open val canFight: Boolean get() = true
+
+    /** Whether this crewmember attacks the systems of a ship it's boarding. */
+    open val canSabotage: Boolean get() = true
     open val canRepair: Boolean get() = true
     open val attackDamageMult: Float get() = 1f
     open val hasDyingAnimation: Boolean get() = true
@@ -709,7 +712,7 @@ abstract class AbstractCrew(
         }
 
         val system = room.system
-        if (mode == SlotType.INTRUDER && standingShipHostile && system != null && !system.broken) {
+        if (mode == SlotType.INTRUDER && canSabotage && standingShipHostile && system != null && !system.broken) {
             isPunching = false
             enemyToAttack = null
 
@@ -1685,7 +1688,7 @@ abstract class AbstractCrew(
 
     open fun saveToXML(elem: Element, refs: ObjectRefs) {
         SaveUtil.addObjectId(elem, refs, this)
-        elem.setAttribute("type", codename)
+        elem.setAttribute("type", blueprint.name)
 
         // We can't use the normal point serialisation since
         // it doesn't support floating-point values.
@@ -1764,7 +1767,7 @@ abstract class AbstractCrew(
 
         // The 'type' property is already read by the class that spawns us,
         // we just need to check it.
-        require(codename == elem.getAttributeValue("type")) { "Wrong crewmember type was spawned!" }
+        require(blueprint.name == elem.getAttributeValue("type")) { "Wrong crewmember type was spawned!" }
 
         pixelSpaceX = SaveUtil.getAttrFloat(elem, "x")
         pixelSpaceY = SaveUtil.getAttrFloat(elem, "y")
