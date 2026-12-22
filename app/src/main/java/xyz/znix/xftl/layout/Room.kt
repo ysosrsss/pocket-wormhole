@@ -180,6 +180,15 @@ data class Room(val ship: Ship, val id: Int, val x: Int, val y: Int, val width: 
         lockdownCrystals = list
     }
 
+    /** The rooms that share at least part of a wall with this one. Touching corners don't count. */
+    private val wallNeighbours: List<Room> by lazy {
+        ship.rooms.filter { other ->
+            val overlapX = minOf(x + width, other.x + other.width) - maxOf(x, other.x)
+            val overlapY = minOf(y + height, other.y + other.height) - maxOf(y, other.y)
+            other !== this && ((overlapX == 0 && overlapY > 0) || (overlapY == 0 && overlapX > 0))
+        }
+    }
+
     fun initialise(doors: List<Door>) {
         check(_doors == null) { "Cannot reinitialise room" }
 
@@ -231,21 +240,13 @@ data class Room(val ship: Ship, val id: Int, val x: Int, val y: Int, val width: 
             playerHasVision = true
         }
 
-        // Slug telepathy works defensively too: a Slug based on this (player)
-        // ship reveals its room and the rooms connected to it by a door, as
-        // though they had sensors - so intruders can be found even with no
-        // sensors installed, unpowered, hacked or nebula-blocked.
-        if (ship.isPlayerShip) {
-            if (crew.any { it is CrewSlug && it.ownerShip === ship }) {
-                playerHasVision = true
-            } else {
-                for (door in doors) {
-                    val neighbour = door.other(this) ?: continue
-                    if (neighbour.crew.any { it is CrewSlug && it.ownerShip === ship }) {
-                        playerHasVision = true
-                        break
-                    }
-                }
+        // Slug telepathy: the player's Slugs reveal the room they're in and
+        // every room that shares a wall with it, whether or not there's a
+        // door between them. This works on both ships, even with no sensors
+        // installed, unpowered, hacked or nebula-blocked.
+        if (!playerHasVision) {
+            playerHasVision = wallNeighbours.any { neighbour ->
+                neighbour.crew.any { it is CrewSlug && it.ownerShip?.isPlayerShip == true }
             }
         }
 
