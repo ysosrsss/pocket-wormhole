@@ -1061,6 +1061,8 @@ public class InGameState extends MainGame.GameState {
         int superShieldMax = vs.getSuperShieldMax() > 0 ? vs.getSuperShieldMax() : 5;
         rebuilt.setMaxSuperShield(Math.max(superShieldMax, vs.getSuperShield()));
         rebuilt.setSuperShield(vs.getSuperShield());
+        // A save that already had an energy shield must not get a fresh one
+        rebuilt.setZoltanShieldGiven(vs.getSuperShieldMax() > 0);
         return rebuilt;
     }
 
