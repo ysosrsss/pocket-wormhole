@@ -21,6 +21,7 @@ import xyz.znix.xftl.rendering.*
 import xyz.znix.xftl.savegame.ObjectRefs
 import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.sector.Event
+import xyz.znix.xftl.sector.GameMap
 import xyz.znix.xftl.sys.GameContainer
 import xyz.znix.xftl.sys.Input
 import xyz.znix.xftl.sys.PlatformSpecific
@@ -2703,6 +2704,14 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
     }
 
     fun openSectorMap() {
+        // The way out of the secret sector leads to a random one, like vanilla.
+        val currentInfo = game.currentBeacon.sector.info
+        if (currentInfo.isSecret) {
+            currentWindow = null
+            jumpToSector(currentInfo.nextSectors.random())
+            return
+        }
+
         currentWindow = SectorMapWindow(game) { sectorInfo ->
             currentWindow = null
 
@@ -2710,23 +2719,32 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             if (sectorInfo == null)
                 return@SectorMapWindow
 
-            val sector = game.gameMap.generateSector(sectorInfo, game, null, game.delayedQuests.toList())
-
-            // Jump via the proper jump path (GitHub issue #63): the jump-out
-            // animation plays, then arrival at the new sector's start beacon
-            // runs setCurrentBeacon - which handles the sector music switch,
-            // the arrival chime, spawning whatever's at the beacon, etc.
-            // The run-save is written by the jump-out completion site, same
-            // as normal beacon jumps.
-            // Guarded against in-flight animations (GitHub issue #145): an
-            // enemy can start fleeing while this map is open.
-            if (!game.isJumpAnimationPlaying())
-                game.beginJumpOut(sector.startBeacon)
-
-            // In case we were at a store
-            // TODO move this into an on-jump handler function
-            updateButtons()
+            jumpToSector(sectorInfo)
         }
+    }
+
+    /** Jump to the hidden crystal sector, from any beacon. */
+    fun jumpToSecretSector() {
+        jumpToSector(game.gameMap.enterSecretSector(game.currentBeacon.sector.info))
+    }
+
+    private fun jumpToSector(sectorInfo: GameMap.SectorInfo) {
+        val sector = game.gameMap.generateSector(sectorInfo, game, null, game.delayedQuests.toList())
+
+        // Jump via the proper jump path (GitHub issue #63): the jump-out
+        // animation plays, then arrival at the new sector's start beacon
+        // runs setCurrentBeacon - which handles the sector music switch,
+        // the arrival chime, spawning whatever's at the beacon, etc.
+        // The run-save is written by the jump-out completion site, same
+        // as normal beacon jumps.
+        // Guarded against in-flight animations (GitHub issue #145): an
+        // enemy can start fleeing while this map is open.
+        if (!game.isJumpAnimationPlaying())
+            game.beginJumpOut(sector.startBeacon)
+
+        // In case we were at a store
+        // TODO move this into an on-jump handler function
+        updateButtons()
     }
 
     fun openAllDoors() {

@@ -963,6 +963,9 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         if (choice.isContinue) {
             currentEvent = null
             checkClosed()
+
+            if (event.event.secretSector)
+                game.shipUI.jumpToSecretSector()
             return
         }
 

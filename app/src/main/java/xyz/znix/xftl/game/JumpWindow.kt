@@ -698,7 +698,7 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
         font.drawString(position.x + 6f, sectorTextY, sectorText, Constants.JUMP_DISABLED_TEXT)
 
         val sectorName = game.translator["sectorname_" + sector.type.name]
-        drawCutout(position.x + 134, position.y + size.y - 1, 38, (sector.sectorNumber + 1).toString())
+        drawCutout(position.x + 134, position.y + size.y - 1, 38, if (sector.info.isSecret) "?" else (sector.sectorNumber + 1).toString())
         drawCutout(position.x + 183, position.y + size.y - 1, 276, sectorName)
 
         // The top and bottom tabs are slightly different sizes, this compensates for them
