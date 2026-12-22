@@ -26,7 +26,8 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
     private val equipmentPanel = ShipEquipmentPanel(game, ship).apply { showOverflow = ship.hasOverflow }
 
     // On touch there's only room for those boxes at the vanilla size.
-    private val touchScaled = PlatformSpecific.INSTANCE.isTouchUi && !equipmentPanel.showOverflow
+    private val touchScaled = PlatformSpecific.INSTANCE.isTouchUi &&
+            !equipmentPanel.showOverflow && !game.playerHasTooManyCrew()
 
     // Touch ergonomics: scale up 1.2x like the map windows. The window
     // plus its right-hand info panel is ~933*1.2 = 1120px wide, so the
@@ -547,23 +548,17 @@ class ShipWindow(val game: InGameState, val ship: Ship, initialTab: Tab, private
         }
 
         if (game.playerHasTooManyCrew() && updatingButtons) {
-            // On touch the window group is pulled left to fit the info
-            // panel, so vanilla's left-of-window spot would be off-screen;
-            // tuck the box against the window's left edge instead (it
-            // overlaps one crew box's corner - the per-crew dismiss buttons
-            // remain the primary dismissal path).
-            val sellCrewPos = if (PlatformSpecific.INSTANCE.isTouchUi) {
-                ConstPoint(-60, 250)
-            } else {
-                ConstPoint(-275, 107)
-            }
-            buttons += ShipEquipmentPanel.SellDropBox.create(
+            fun createBox(pos: ConstPoint) = ShipEquipmentPanel.SellDropBox.create(
                 game,
                 ShipEquipmentPanel.SellDropBox.Type.TOO_MANY_CREW,
-                sellCrewPos,
+                pos,
                 { null },
                 { null }
             )
+
+            // The box is as wide as its text, so line up its right-hand edge
+            val width = createBox(ConstPoint.ZERO).size.x
+            buttons += createBox(ConstPoint(-OVERFLOW_BOX_GAP - width, 107))
         }
     }
 

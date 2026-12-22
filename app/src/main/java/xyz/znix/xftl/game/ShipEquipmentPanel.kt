@@ -22,7 +22,7 @@ private const val ITEM_SLOT_IMAGE = "img/upgradeUI/Equipment/box_base_off.png"
 private val AUGMENT_SLOT_SIZE = ConstPoint(235, 40)
 
 // The space between the over-capacity boxes, and between them and the window
-private const val OVERFLOW_BOX_GAP = 17
+internal const val OVERFLOW_BOX_GAP = 17
 
 /**
  * This contains the drag-and-drop equipment UI used in the equipment tab
@@ -664,6 +664,7 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
             // Touch-only: side margin between the message text and the
             // sell box's frame art (total width increase is twice this).
             private const val SELL_TEXT_MARGIN = 16
+            private const val CREW_TEXT_MARGIN = 5
 
             // Left edge of the scrap icon baked into the value row of
             // img/dropbox_sell_on.png (art x 186 of 272, measured from
@@ -730,11 +731,10 @@ class ShipEquipmentPanel(private val game: InGameState, val ship: Ship) {
                     // against the frame. Stretch the label - the widest
                     // child, hence the root width driver - so the frame
                     // extends past the text and every centred line gets
-                    // side margins. Sell box only: the crew over-capacity
-                    // box tucks against ShipWindow's crew grid and must
-                    // stay narrow.
-                    if (type == Type.SELL_EQUIPMENT)
-                        message.attemptStretch(message.size.x + 2 * SELL_TEXT_MARGIN, 0)
+                    // side margins.
+                    // There's less room beside the crew list.
+                    val margin = if (type == Type.TOO_MANY_CREW) CREW_TEXT_MARGIN else SELL_TEXT_MARGIN
+                    message.attemptStretch(message.size.x + 2 * margin, 0)
                 }
 
                 widget.updateLayout()
