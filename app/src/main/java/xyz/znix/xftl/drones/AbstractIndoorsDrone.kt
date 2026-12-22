@@ -156,6 +156,8 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
 
         override val providesPlayerVision: Boolean get() = isPowered && ownerShip.isPlayerShip
 
+        override val homeShip: Ship? get() = ownerShip
+
         // Drone Reactor Booster (DRONE_SPEED): the pawn walks faster.
         override val augmentSpeedMult: Float
             get() = drone.getSpeedMult()

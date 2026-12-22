@@ -23,9 +23,9 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
         return BombInstance(ship)
     }
 
-    private fun makeBomb(target: Room, missed: Boolean, hitSuperShield: Boolean): FiredBomb {
+    internal fun makeBomb(target: Room, missed: Boolean, hitSuperShield: Boolean, owner: Ship?): FiredBomb {
         val animation = target.ship.sys.animations[projectile!!].startSingle(target.ship.sys, 0.5f, true)
-        return FiredBomb(this@BombBlueprint, target, animation, missed, hitSuperShield)
+        return FiredBomb(this@BombBlueprint, target, animation, missed, hitSuperShield, owner)
     }
 
     inner class BombInstance(ship: Ship) : AbstractWeaponInstance(this, ship), IRoomTargetingWeapon {
@@ -92,7 +92,7 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
             val hitSuperShield = !firedAtSelf && !missed &&
                     target.ship.superShieldBlocksRemoteAction(ship)
 
-            target.ship.projectiles += makeBomb(target, missed, hitSuperShield)
+            target.ship.projectiles += makeBomb(target, missed, hitSuperShield, ship)
         }
 
         override fun fire(targetSource: () -> Room) {
@@ -153,7 +153,8 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
         val target: Room,
         val animation: FTLAnimation,
         val missed: Boolean,
-        val hitSuperShield: Boolean
+        val hitSuperShield: Boolean,
+        val owner: Ship? = null,
     ) : IProjectile {
 
         override var position: ConstFPoint = ConstFPoint.ZERO
@@ -226,6 +227,7 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
                 return
 
             val damage = Damage(type)
+            damage.owner = owner
             // TODO implement chain damage for bombs
 
             if (missed) {
@@ -272,6 +274,9 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
 
             SaveUtil.addAttr(elem, "targetShip", refs[target.ship])
             SaveUtil.addAttrInt(elem, "targetRoomId", target.id)
+            if (owner != null && refs.contains(owner)) {
+                SaveUtil.addAttrRef(elem, "ownerShip", refs, owner)
+            }
             SaveUtil.addAttrFloat(elem, "animationTimer", animation.timer)
 
             SaveUtil.addTagBoolIfTrue(elem, "missed", missed)
@@ -310,7 +315,10 @@ class BombBlueprint(xml: Element) : AbstractWeaponBlueprint(xml) {
 
             refs.asyncResolve(Ship::class.java, targetShip) {
                 val room = it!!.rooms[targetRoomId]
-                val bomb = type.makeBomb(room, missed, hitSuperShield)
+                val owner = if (elem.getAttribute("ownerShip") != null) {
+                    SaveUtil.getAttrRefImmediate(elem, "ownerShip", refs, Ship::class.java)
+                } else null
+                val bomb = type.makeBomb(room, missed, hitSuperShield, owner)
                 bomb.loadFromXML(elem)
                 callback(bomb)
             }

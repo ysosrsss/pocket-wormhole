@@ -1,5 +1,7 @@
 package xyz.znix.xftl.weapons
 
+import xyz.znix.xftl.Ship
+
 /**
  * Represents some amount of damage which is applied to the ship.
  */
@@ -87,6 +89,12 @@ class Damage() {
      */
     var lockdown: Boolean = false
 
+    /**
+     * The ship that fired the weapon, if known. Weapons that heal only heal
+     * the crew of this ship.
+     */
+    var owner: Ship? = null
+
     // When these are set, hullDamage isn't automatically added to
     // the system and crew damage.
     var noSysDamage: Boolean = false
@@ -153,6 +161,7 @@ class Damage() {
         result.stunChance = stunChance
         result.stunDuration = stunDuration
         result.lockdown = lockdown
+        result.owner = owner
 
         result.noSysDamage = noSysDamage
         result.noCrewDamage = noCrewDamage

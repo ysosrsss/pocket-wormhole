@@ -92,6 +92,8 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
     override val playerControllable: Boolean
         get() = mindControlledBy == null && ownerShip?.isPlayerShip == true
 
+    override val homeShip: Ship? get() = ownerShip
+
     override val showRedOutline: Boolean get() = ownerShip?.isPlayerShip != true
 
     // If a crewmember is mind controlled, you have vision of it whether

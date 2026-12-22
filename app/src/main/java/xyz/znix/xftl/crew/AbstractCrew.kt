@@ -163,6 +163,12 @@ abstract class AbstractCrew(
     open val providesPlayerVision: Boolean
         get() = false
 
+    /**
+     * The ship this crewmember or drone belongs to, wherever it is now and
+     * whoever controls it. Null if that ship is gone, or never was here.
+     */
+    open val homeShip: Ship? get() = null
+
     init {
         // Initialise pixelPosition, pixelPositionCentre, and roomPosition
         positionChanged()
