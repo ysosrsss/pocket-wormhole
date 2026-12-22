@@ -370,6 +370,15 @@ class Ship(
 
     val isCloakActive: Boolean get() = cloaking?.active ?: false
 
+    /**
+     * Whether the player can pick this ship's rooms as targets.
+     *
+     * The rooms of a cloaked enemy can't be picked, unless something aboard
+     * gives the player vision of its interior.
+     */
+    val isTargetableByPlayer: Boolean
+        get() = isPlayerShip || !isCloakActive || crew.any { it.providesPlayerVision }
+
     // The amount of power currently used by the ship's systems
     val powerConsumed: Int
         get() {

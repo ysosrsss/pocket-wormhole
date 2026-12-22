@@ -1545,7 +1545,7 @@ public class InGameState extends MainGame.GameState {
             return;
 
         // Hovering over the enemy
-        if (enemy != null && enemyInteriorVisible) {
+        if (enemy != null && enemyInteriorVisible && enemy.isTargetableByPlayer()) {
             tempPoint.setX(container.getInput().getMouseX());
             tempPoint.setY(container.getInput().getMouseY());
             convertScreenToEnemyShip(tempPoint);
