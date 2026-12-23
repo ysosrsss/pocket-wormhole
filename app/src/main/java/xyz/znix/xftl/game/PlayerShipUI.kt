@@ -2050,7 +2050,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             val base = game.getImg("img/statusUI/button_station_base.png")
 
             buttons += object : Button(game, ConstPoint(19 + 5, crewSaveLoadY + 5), saveImg.normal.imageSize) {
-                val tooltip = HotkeyDelayedTooltip(game, "save_stations_tooltip")
+                val tooltip = HotkeyDelayedTooltip(game, "save_stations_tooltip", VanillaHotkeys.SAVE_CREW_POS)
 
                 override fun draw(g: Graphics) {
                     // 7px glow, and the button is 5px inside the wrapper
@@ -2072,7 +2072,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             }
 
             buttons += object : Button(game, ConstPoint(58 + 5, crewSaveLoadY + 5), loadImg.normal.imageSize) {
-                val tooltip = HotkeyDelayedTooltip(game, "ret_stations_tooltip")
+                val tooltip = HotkeyDelayedTooltip(game, "ret_stations_tooltip", VanillaHotkeys.LOAD_CREW_POS)
 
                 override fun draw(g: Graphics) {
                     // 7px glow, and the button is 5px inside the wrapper
@@ -2264,12 +2264,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
                     firstFrame: Boolean,
                     screenWidth: Int, screenHeight: Int
                 ) {
-                    val lines = listOf(
-                        game.translator["health_tooltip"]
-                            .replaceArg(crew.health.roundToInt())
-                            .replaceArg(crew.maxHealth.roundToInt(), 2),
-                        game.translator["hotkey"] // TODO
-                    )
+                    val lines = crewBoxTooltip(crew, x, y, mouseX, mouseY, isCloning)
 
                     val width = TooltipConstants.widthOf(lines, tooltipFont)
                     val height = TooltipConstants.heightOf(lines)
@@ -2279,6 +2274,46 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             }
         }
     }
+
+    /** The text for whatever part of a crewmember's box, or its skill panel, is hovered. */
+    private fun crewBoxTooltip(
+        crew: LivingCrew, x: Int, y: Int, mouseX: Int, mouseY: Int, isCloning: Boolean
+    ): List<String> {
+        if (inSkillPanel(x, y, mouseX, mouseY)) {
+            val skill = Skill.values()[((mouseY - y - 3) / 24).coerceIn(0, Skill.values().size - 1)]
+            val level = crew.getSkillLevel(skill)
+            var text = game.translator[skill.xmlName + "_skill_tooltip"].replaceArg(skill.getDescription(game, level))
+            if (level != SkillLevel.MAX) {
+                // Vanilla counts the experience from the last level
+                val needed = (0.5f / skill.amountPerAction).roundToInt()
+                val total = (crew.info.skills.getValue(skill) * needed * 2f).roundToInt()
+                text += "\n" + game.translator["next_level"].replaceArg(total % needed).replaceArg(needed, 2)
+            }
+            return text.lines()
+        }
+
+        if (isCloning)
+            return listOf(game.translator["cloning"])
+
+        val lines = ArrayList<String>()
+        if (crew.lockdownCapable && mouseX < x + 4) {
+            if (crew.lockdownCooldown <= 0f)
+                lines += hotkeyText(game, "power_ready", VanillaHotkeys.CREW_LOCKDOWN).lines()
+            else
+                lines += game.translator["power_not_ready"].lines()
+            return lines
+        }
+
+        lines += game.translator["health"]
+            .replaceArg(crew.health.roundToInt())
+            .replaceArg(crew.maxHealth.roundToInt(), 2)
+        val hotkey = VanillaHotkeys.SELECT_CREW.getOrNull(game.playerCrew.indexOf(crew))
+        hotkeyText(game, "hotkey", hotkey).takeIf { it.isNotEmpty() }?.let { lines += it }
+        return lines
+    }
+
+    private fun inSkillPanel(x: Int, y: Int, mouseX: Int, mouseY: Int): Boolean =
+        mouseX in x + 87..x + 168 && mouseY in y..y + 145
 
     private fun drawSkillBar(
         g: Graphics,
@@ -2744,7 +2779,11 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
     private fun updateHoveredCrew(mouseX: Int, mouseY: Int, playerShipPosition: IPoint) {
         hoveredCrew.clear()
-        skillsHoveredCrew = null
+
+        // The skill panel stays open while the mouse is over it.
+        val panelIndex = game.playerCrew.indexOf(skillsHoveredCrew)
+        if (panelIndex == -1 || !inSkillPanel(crewX, crewBaseY + panelIndex * CREW_BOX_SPACING, mouseX, mouseY))
+            skillsHoveredCrew = null
 
         // Allow for smart-casting
         val csr = crewSelectionRectangle

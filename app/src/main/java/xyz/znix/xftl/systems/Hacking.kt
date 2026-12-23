@@ -1,5 +1,8 @@
 package xyz.znix.xftl.systems
 
+import xyz.znix.xftl.rendering.ITooltipProvider
+import xyz.znix.xftl.rendering.FixedDelayedTooltip
+import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.Constants.ROOM_SIZE
@@ -342,6 +345,10 @@ class Hacking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
 
     // Copied from Cloaking.CloakButton
     private inner class HackButton(power: Int, powerPos: IPoint) : SystemPowerButton(ship.sys, power, powerPos) {
+        private val hackTooltip = HotkeyDelayedTooltip(game, "hack_button", VanillaHotkeys.SYS_ACTION_HACKING)
+        private val brokenTooltip = FixedDelayedTooltip(game, "pulse_button_broken")
+        override val tooltip: ITooltipProvider
+            get() = if (droneLaunched && projectile?.target?.system?.broken == true) brokenTooltip else hackTooltip
 
         override val timeRemaining: Float? get() = this@Hacking.timeRemaining
         override val duration: Float get() = this@Hacking.duration

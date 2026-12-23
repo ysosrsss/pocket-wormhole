@@ -1,5 +1,6 @@
 package xyz.znix.xftl.systems
 
+import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import org.jdom2.Element
 import xyz.znix.xftl.SystemInfo
 import xyz.znix.xftl.Translator
@@ -177,6 +178,7 @@ class Cloaking(blueprint: SystemBlueprint) : MainSystem(blueprint) {
     }
 
     private inner class CloakButton(power: Int, powerPos: IPoint) : SystemPowerButton(ship.sys, power, powerPos) {
+        override val tooltip = HotkeyDelayedTooltip(game, "cloak_button", VanillaHotkeys.SYS_ACTION_CLOAKING)
 
         override val timeRemaining: Float? get() = this@Cloaking.timeRemaining
         override val duration: Float get() = this@Cloaking.duration

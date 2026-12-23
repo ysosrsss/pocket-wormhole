@@ -9,6 +9,7 @@ import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.math.ConstPoint
 import xyz.znix.xftl.math.IPoint
 import xyz.znix.xftl.rendering.Graphics
+import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import xyz.znix.xftl.savegame.ObjectRefs
 import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.sys.Input
@@ -339,7 +340,15 @@ class Teleporter(blueprint: SystemBlueprint) : MainSystem(blueprint) {
                 else -> images.normal
             }
             img.draw(base.x.f - BASE_GLOW, base.y.f - BASE_GLOW)
+
+            if (rawHovered)
+                g.tooltip = tooltip
         }
+
+        private val tooltip = HotkeyDelayedTooltip(
+            game, if (isSend) "tele_send" else "tele_ret",
+            if (isSend) VanillaHotkeys.SYS_ACTION_TELEPORT_SEND else VanillaHotkeys.SYS_ACTION_TELEPORT_RECV
+        )
 
         public override fun click(button: Int) {
             if (button != Input.MOUSE_LEFT_BUTTON)

@@ -1,5 +1,6 @@
 package xyz.znix.xftl.systems
 
+import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import org.jdom2.Element
 import xyz.znix.xftl.*
 import xyz.znix.xftl.augments.AugmentBlueprint
@@ -92,6 +93,7 @@ class BackupBattery(blueprint: SystemBlueprint) : SubSystem(blueprint) {
     }
 
     private inner class BatteryButton(powerPos: IPoint) : SystemPowerButton(ship.sys, 3, powerPos) {
+        override val tooltip = HotkeyDelayedTooltip(game, "activate_battery", VanillaHotkeys.SYS_ACTION_BATTERY)
 
         // The battery base image is slightly different to properly fit the square subsystem icon.
         override val base = game.getImg("img/systemUI/button_battery3_base.png")

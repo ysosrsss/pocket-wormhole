@@ -3,6 +3,8 @@ package xyz.znix.xftl.rendering
 import xyz.znix.xftl.SILFontLoader
 import xyz.znix.xftl.f
 import xyz.znix.xftl.game.InGameState
+import xyz.znix.xftl.replaceArg
+import xyz.znix.xftl.sys.PlatformSpecific
 
 /**
  * Represents something that can draw a tooltip.
@@ -34,7 +36,10 @@ abstract class StandardTooltip(game: InGameState) : ITooltipProvider {
         // From base game: 350 with title, 275 without.
         // (note this might be swapped, you may want to double-check. However,
         //  the 350px doesn't seem to match the jump button)
-        val lines = font.wrapString(getText(), customMaxWidth ?: 275)
+        val text = getText()
+        if (text.isBlank())
+            return
+        val lines = font.wrapString(text, customMaxWidth ?: 275)
 
         val height = TooltipConstants.heightOf(lines)
         val width = TooltipConstants.widthOf(lines, font)
@@ -114,14 +119,29 @@ class FixedStandardTooltip(private val game: InGameState, val textKey: String) :
 
 /**
  * Similar to [FixedDelayedTooltip], this shows a translated string but with
- * the button bound to a hotkey inserted in place of a '\1' template.
- *
- * TODO pass in the hotkey ID
+ * the button bound to the hotkey [hotkeyId] inserted in place of a '\1' template.
  */
-class HotkeyDelayedTooltip(private val game: InGameState, val textKey: String) : DelayedTooltip(game) {
-    override fun getText(): String {
-        return game.translator[textKey]
-    }
+class HotkeyDelayedTooltip(
+    private val game: InGameState, val textKey: String, private val hotkeyId: String?
+) : DelayedTooltip(game) {
+    override fun getText(): String = hotkeyText(game, textKey, hotkeyId)
+}
+
+/** The name of the key bound to a hotkey, or null if there's none (or no keyboard). */
+fun hotkeyName(game: InGameState, hotkeyId: String?): String? {
+    if (PlatformSpecific.INSTANCE.isTouchUi)
+        return null
+    val button = game.reverseHotkeyBindings.entries.firstOrNull { it.key.id == hotkeyId }?.value ?: return null
+    return game.translator[button.text]
+}
+
+/** The text [textKey] with the key's name in place of '\1', and without that line if there's no key. */
+fun hotkeyText(game: InGameState, textKey: String, hotkeyId: String?): String {
+    val text = game.translator[textKey]
+    val name = hotkeyName(game, hotkeyId)
+    if (name != null)
+        return text.replaceArg(name)
+    return text.lines().filter { "\\1" !in it }.joinToString("\n").trim()
 }
 
 object TooltipConstants {

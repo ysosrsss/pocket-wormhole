@@ -96,7 +96,7 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         ConstPoint(5, 5), ConstPoint(111, 24),
         game.getImg("img/upgradeUI/Equipment/tabButtons/store_page2_on.png"),
         game.getImg("img/upgradeUI/Equipment/tabButtons/store_page2_select2.png"),
-        HotkeyDelayedTooltip(game, "hotkey")
+        HotkeyDelayedTooltip(game, "hotkey", null)
     ) {
         secondBuyTab = false
     }
@@ -105,7 +105,7 @@ class StoreWindow(val game: InGameState, val ship: Ship, val store: StoreData, p
         ConstPoint(119, 5), ConstPoint(111, 24),
         game.getImg("img/upgradeUI/Equipment/tabButtons/store_page1_on.png"),
         game.getImg("img/upgradeUI/Equipment/tabButtons/store_page1_select2.png"),
-        HotkeyDelayedTooltip(game, "hotkey")
+        HotkeyDelayedTooltip(game, "hotkey", null)
     ) {
         secondBuyTab = true
     }
