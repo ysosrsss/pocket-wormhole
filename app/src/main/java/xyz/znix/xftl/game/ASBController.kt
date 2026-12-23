@@ -41,7 +41,8 @@ import kotlin.random.Random
  * saved (vanilla does serialise it; see the plan's follow-up note).
  */
 class ASBController(private val game: InGameState) {
-    private var armedTarget: ASBTarget? = null
+    var armedTarget: ASBTarget? = null
+        private set
 
     // Time until the next ambient (cosmetic) shot.
     private var ambientTimer = 0f
