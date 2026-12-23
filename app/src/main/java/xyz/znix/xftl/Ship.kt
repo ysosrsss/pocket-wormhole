@@ -123,6 +123,14 @@ class Ship(
      *  (issue #4); reset it to 1 when done! */
     var renderAlpha: Float = 1f
     val cloakImage: Image? = type.cloakImage?.let { sys.getImg(it) }
+
+    /**
+     * The flames behind the engines, or null if this ship doesn't have any.
+     *
+     * Vanilla hardcodes these for the player's Kestrel and Federation Cruiser.
+     */
+    private val engineFlames: EngineFlames? = EngineFlames.forShip(this)
+
     val gibs: List<ShipGib.Instance>
 
     val shieldImage: Image = sys.getImg(type.shieldImage)
@@ -434,15 +442,25 @@ class Ship(
     // The ship's evasion, in percent
     val evasion: Int
         get() {
-            var evasion: Float = piloting!!.evasion + engines!!.evasion.f
-            evasion *= piloting!!.evasionMultiplier
-            evasion *= engines!!.evasionMultiplier
+            var evasion: Float = uncloakedEvasion
 
             if (isCloakActive)
                 evasion += 60
 
             return evasion.toInt()
         }
+
+    /** The evasion from the engines and piloting alone, without cloaking. */
+    private val uncloakedEvasion: Float
+        get() {
+            var evasion: Float = piloting!!.evasion + engines!!.evasion.f
+            evasion *= piloting!!.evasionMultiplier
+            evasion *= engines!!.evasionMultiplier
+            return evasion
+        }
+
+    /** True if the ship's able to manoeuvre, in which case its engines are lit. */
+    val areEnginesLit: Boolean get() = uncloakedEvasion.toInt() > 0
 
     /**
      * From 0-1.
@@ -685,6 +703,10 @@ class Ship(
                     hullOffset.x + cloakOffset.x, hullOffset.y + cloakOffset.y,
                     Colour(1f, 1f, 1f, cloakFade)
                 )
+            }
+
+            if (areEnginesLit) {
+                engineFlames?.draw(hullOffset, hullAlpha)
             }
 
             if (interiorVisible) {
@@ -1017,6 +1039,7 @@ class Ship(
         updateAvailablePower()
 
         updateExterior(dt)
+        engineFlames?.update(dt)
 
         // Power-surge drones are updated by their owner rather than the
         // Drones system, since they don't occupy one of its slots.
