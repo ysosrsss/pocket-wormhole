@@ -1,6 +1,8 @@
 package xyz.znix.xftl.layout
 
 import org.jdom2.Element
+import xyz.znix.xftl.crew.FireSpray
+import xyz.znix.xftl.augments.AugFireSuppression
 import xyz.znix.xftl.*
 import xyz.znix.xftl.Constants.*
 import xyz.znix.xftl.crew.AbstractCrew
@@ -322,6 +324,14 @@ data class Room(val ship: Ship, val id: Int, val x: Int, val y: Int, val width: 
         }
     }
 
+    private var fireSpray: FireSpray? = null
+
+    /** Called while the Fire Suppression augment is putting out fires in this room. */
+    fun updateFireSuppression(dt: Float) {
+        val spray = fireSpray ?: FireSpray(ship.sys, 20.8f, 0.8f).also { fireSpray = it }
+        spray.update(dt, 0f, 0f, null)
+    }
+
     fun render(g: Graphics, selected: Boolean, alpha: Float) {
         val x = offsetX
         val y = offsetY
@@ -382,6 +392,11 @@ data class Room(val ship: Ship, val id: Int, val x: Int, val y: Int, val width: 
             for (fire in fires) {
                 fire?.draw()
             }
+        }
+
+        // Draw the fire suppression system's spray
+        if (playerHasVision && fires.any { it != null } && ship.hasAugment(AugFireSuppression.NAME)) {
+            fireSpray?.draw(pixelCentre.x.f, pixelCentre.y.f)
         }
 
         // Draw the flashing fire warning light, as required.

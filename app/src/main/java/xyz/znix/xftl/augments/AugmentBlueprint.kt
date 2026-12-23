@@ -100,6 +100,9 @@ class AugFireSuppression(elem: Element) : AugmentBlueprint(elem) {
         super.update(ship, dt, totalValue)
 
         for (room in ship.rooms) {
+            if (room.fires.any { it != null })
+                room.updateFireSuppression(dt)
+
             for (fire in room.fires) {
                 if (fire != null)
                     fire.health -= 1.2f * 0.08f * CRYSTAL_FIRE_FIGHTING_SPEED * dt
