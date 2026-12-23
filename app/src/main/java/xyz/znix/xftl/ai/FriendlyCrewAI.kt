@@ -460,15 +460,7 @@ abstract class AITask(val ai: FriendlyCrewAI, val room: Room) {
 
 class RepairTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        // Oxygen gets a very high priority when it's low
-        if (room.system is Oxygen && room.ship.averageOxygen < 0.25f)
-            return 0
-
-        // Shields is special
-        if (room.system is Shields)
-            return 1
-
-        return AIUtils.systemPriority(room.system!!) + 48
+        return AIUtils.repairPriority(room.system!!)
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -478,7 +470,7 @@ class RepairTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class RepairBreachTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        return AIUtils.systemPriority(room.system) + 32
+        return AIUtils.breachPriority(room)
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -488,7 +480,7 @@ class RepairBreachTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class ExtinguishFireTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        return AIUtils.systemPriority(room.system) + 16
+        return AIUtils.firePriority(room)
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
