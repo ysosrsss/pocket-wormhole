@@ -2,6 +2,8 @@ package xyz.znix.xftl.game
 
 import org.jdom2.Element
 import org.newdawn.slick.geom.Rectangle
+import xyz.znix.xftl.weapons.AbstractWeaponInstance
+import xyz.znix.xftl.weapons.DroneBlueprint
 import xyz.znix.xftl.*
 import xyz.znix.xftl.Constants.*
 import xyz.znix.xftl.crew.AbstractCrew
@@ -1498,7 +1500,20 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
                     override val isBeingHacked: Boolean get() = drones.isHackActive && info?.instance != null
                     override val droneCooldownProgress: Float?
                         get() = info?.cooldown?.let { it / AbstractDrone.DRONE_DESTROYED_COOLDOWN }
-                    override val tooltip: ITooltipProvider? get() = null // TODO
+                    private var tooltipDrone: DroneBlueprint? = null
+                    private var droneTooltip: ITooltipProvider? = null
+
+                    override val tooltip: ITooltipProvider?
+                        get() {
+                            val drone = info?.type ?: return null
+                            if (tooltipDrone != drone) {
+                                tooltipDrone = drone
+                                droneTooltip = AbstractWeaponInstance.SlotButtonTooltip(
+                                    game, drone.desc?.let { game.translator[it] } ?: ""
+                                ) { VanillaHotkeys.DRONE_SLOTS.getOrNull(i) }
+                            }
+                            return droneTooltip
+                        }
 
                     override fun click(button: Int) {
                         val wasPowered = info?.instance?.isPowered ?: false
