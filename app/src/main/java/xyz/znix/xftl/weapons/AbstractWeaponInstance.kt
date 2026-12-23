@@ -1,6 +1,8 @@
 package xyz.znix.xftl.weapons
 
 import org.jdom2.Element
+import xyz.znix.xftl.game.VanillaHotkeys
+import xyz.znix.xftl.rendering.hotkeyText
 import xyz.znix.xftl.GameText
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.augments.AugmentBlueprint
@@ -321,11 +323,9 @@ abstract class AbstractWeaponInstance(val type: AbstractWeaponBlueprint, val shi
             sb.append(tr["double_damage"] + "\n")
         }
 
-        sb.append("\n")
-        sb.append(tr["hotkey"] + "\n") // TODO insert the hotkey name
-        sb.append(tr["rearrange"])
-
-        return WeaponButtonTooltip(ship.sys, sb.toString())
+        return SlotButtonTooltip(ship.sys, sb.toString()) {
+            VanillaHotkeys.WEAPON_SLOTS.getOrNull(ship.hardpoints.indexOfFirst { it.weapon == this })
+        }
     }
 
     open fun bindToWeaponsSystem(weapons: Weapons) {
@@ -357,8 +357,16 @@ abstract class AbstractWeaponInstance(val type: AbstractWeaponBlueprint, val shi
         slide = SaveUtil.getOptionalTagFloat(elem, "slideAnimation") ?: expectedSlide
     }
 
-    class WeaponButtonTooltip(game: InGameState, private val text: String) : DelayedTooltip(game) {
-        override fun getText(): String = text
+    /** The tooltip of a weapon or drone, for the slot with the hotkey [hotkeyId]. */
+    class SlotButtonTooltip(
+        private val game: InGameState, private val text: String, private val hotkeyId: () -> String?
+    ) : DelayedTooltip(game) {
+        override fun getText(): String {
+            val hotkey = hotkeyText(game, "hotkey", hotkeyId())
+            return listOf(text.trimEnd() + "\n", hotkey, game.translator["rearrange"])
+                .filter { it.isNotEmpty() }.joinToString("\n")
+        }
+
         override val customMaxWidth: Int get() = 300
     }
 }
