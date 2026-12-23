@@ -6,6 +6,7 @@ import xyz.znix.xftl.Translator
 import xyz.znix.xftl.game.Button
 import xyz.znix.xftl.game.ButtonImageSet
 import xyz.znix.xftl.game.InGameState
+import xyz.znix.xftl.game.VanillaHotkeys
 import xyz.znix.xftl.math.ConstPoint
 import xyz.znix.xftl.math.IPoint
 import xyz.znix.xftl.rendering.Graphics
@@ -71,7 +72,10 @@ class Doors(blueprint: SystemBlueprint) : SubSystem(blueprint) {
         // ionised, hacked, or without power (Ship.areDoorsOperable).
         override val disabled: Boolean get() = !ship.areDoorsOperable
 
-        private val tooltip = HotkeyDelayedTooltip(game, if (open) "open_doors" else "close_doors")
+        private val tooltip = HotkeyDelayedTooltip(
+            game, if (open) "open_doors" else "close_doors",
+            if (open) VanillaHotkeys.SYS_ACTION_DOOR_OPEN else VanillaHotkeys.SYS_ACTION_DOOR_CLOSE
+        )
 
         override fun draw(g: Graphics) {
             val img = when {

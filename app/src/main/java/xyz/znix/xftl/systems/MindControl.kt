@@ -1,5 +1,6 @@
 package xyz.znix.xftl.systems
 
+import xyz.znix.xftl.rendering.HotkeyDelayedTooltip
 import org.jdom2.Element
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.SystemInfo
@@ -310,6 +311,8 @@ class MindControl(blueprint: SystemBlueprint) : MainSystem(blueprint) {
 
     // Note the mind control button always uses the two-power height
     private inner class MindControlButton(powerPos: IPoint) : SystemPowerButton(ship.sys, 2, powerPos) {
+        override val tooltip = HotkeyDelayedTooltip(game, "mind_button", VanillaHotkeys.SYS_ACTION_MIND)
+
         override val timeRemaining: Float? get() = this@MindControl.timeRemaining
         override val duration: Float get() = this@MindControl.duration
         override val isOff: Boolean get() = !ready

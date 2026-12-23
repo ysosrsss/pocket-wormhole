@@ -224,7 +224,7 @@ object Buttons {
 
         private var firstUpdate = true
 
-        private val tooltip = HotkeyDelayedTooltip(game, "jump_button")
+        private val tooltip = HotkeyDelayedTooltip(game, "jump_button", VanillaHotkeys.FTL_JUMP)
         private val blockedTooltips = HashMap<String, FixedStandardTooltip>()
 
         /** Vanilla's tooltip for why the ship can't jump, or null if it can. */
@@ -413,7 +413,7 @@ object Buttons {
 
         override val disabled: Boolean get() = game.isInDanger
 
-        private val tooltip = HotkeyDelayedTooltip(game, "ship_info")
+        private val tooltip = HotkeyDelayedTooltip(game, "ship_info", VanillaHotkeys.SHIP_UPGRADES)
 
         override fun draw(g: Graphics) {
             val img = when {
@@ -444,7 +444,7 @@ object Buttons {
 
         private val font = game.getFont("HL2", 2f)
 
-        private val tooltip = HotkeyDelayedTooltip(game, "open_store")
+        private val tooltip = HotkeyDelayedTooltip(game, "open_store", VanillaHotkeys.OPEN_STORE)
 
         override fun draw(g: Graphics) {
             imgBase.draw(imgPos)
@@ -721,6 +721,9 @@ abstract class SystemPowerButton(
 
     val active: Boolean get() = timeRemaining != null
 
+    /** Says what the button does, and with which key. */
+    open val tooltip: ITooltipProvider? get() = null
+
     override fun draw(g: Graphics) {
         // Note all the images are the same size
 
@@ -766,6 +769,9 @@ abstract class SystemPowerButton(
             imageX, imageY + topY, imageX + image.width, imageY + image.height,
             0f, topY.f, image.width.f, image.height.f
         )
+
+        if (rawHovered)
+            tooltip?.let { g.tooltip = it }
 
         // Debugging aid:
         // g.colour = Colour.red
