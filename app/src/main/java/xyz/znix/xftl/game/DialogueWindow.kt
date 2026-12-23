@@ -222,6 +222,10 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             }
         }
 
+        // Boarders get past a super shield, which vanilla explains.
+        if (event.resources.intruders.isNotEmpty() && playerShip.superShield > 0)
+            extraText += "\n\n" + game.translator["intruder_energy"]
+
         showEvent(event)
     }
 
@@ -592,6 +596,12 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             height += 32
         }
 
+        for (name in resourceSet.removedItems) {
+            val message = getRemovedItemText(name) ?: continue
+            width = max(width, 25 + resourceNumFont.getWidth(message) + 30)
+            height += 32
+        }
+
         if (resourceSet.damage.isNotEmpty()) {
             val (message, _) = getHullDamageText(resourceSet)
             if (message != null) {
@@ -667,6 +677,12 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         if (resourceSet.intruders.isNotEmpty()) {
             val message = game.translator["intruder_alert"]
             resourceNumFont.drawString(pos.x + 32f, y + 21f, message, Constants.SYS_ENERGY_BROKEN)
+            y += 32
+        }
+
+        for (name in resourceSet.removedItems) {
+            val message = getRemovedItemText(name) ?: continue
+            resourceNumFont.drawString(pos.x + 25f, y + 21f, message, Constants.SYS_ENERGY_BROKEN)
             y += 32
         }
 
@@ -1065,6 +1081,16 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         }
     }
 
+    /** The message for an item an event takes away, or null if it's not a single item. */
+    private fun getRemovedItemText(name: String): String? {
+        val title = when (val blueprint = game.blueprintManager[name]) {
+            is AugmentBlueprint -> blueprint.translateTitle(game)
+            is Blueprint -> game.translator[blueprint.title ?: return null]
+            else -> return null
+        }
+        return game.translator["item_removed"].replaceArg(title)
+    }
+
     private fun getHullDamageText(resourceSet: ResourceSet): Pair<String?, Colour> {
         val baseDamage = resourceSet.damage.sumBy { it.amount }
 
@@ -1077,7 +1103,10 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
                 return Pair(null, Constants.SYS_ENERGY_BROKEN)
             }
 
-            val message = game.translator["heal_alert"].replaceArg(realHealing)
+            val message = if (realHealing == 1)
+                game.translator["heal_1_alert"]
+            else
+                game.translator["heal_alert"].replaceArg(realHealing)
             return Pair(message, Constants.SYS_ENERGY_ACTIVE)
         }
 
@@ -1204,6 +1233,8 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             saveEEToXML(event, currentEventElem, refs)
             if (event === resumedEvent)
                 currentEventElem.setAttribute("resumed", "true")
+            if (extraText.isNotEmpty())
+                currentEventElem.setAttribute("extraText", extraText)
             elem.addContent(currentEventElem)
         }
         if (beaconEvent)
@@ -1241,6 +1272,7 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         elem.getAttributeValue("beaconChoices")?.let { path ->
             beaconEvent = true
             choicePath += path.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
+            extraText = currentEventElem.getAttributeValue("extraText") ?: ""
         }
 
         for (syntheticElem in elem.getChildren("syntheticEvent")) {
