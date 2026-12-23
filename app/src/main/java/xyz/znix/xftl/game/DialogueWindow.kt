@@ -94,6 +94,9 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
 
     private var extraText = ""
 
+    /** The event that gives the Distraction Buoys' delay, if this window has it. */
+    private var buoysEvent: EvaluatedEvent? = null
+
     private val continueEvent = EvaluatedEvent(null, game, null, 0)
 
     /**
@@ -161,7 +164,21 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
         // a synthetic event.
         if (startingEvent != null) {
             val rolls = if (beaconEvent) game.currentBeacon.vanillaRolls else null
-            loadEvent(EvaluatedEvent(startingEvent, game, null, seed, rolls))
+            val evaluated = EvaluatedEvent(startingEvent, game, null, seed, rolls)
+
+            // Distraction Buoys: "Leaves a false signal at sector start to
+            // delay Rebels 1 jump" - like vanilla, the sector's first event
+            // says so and gives the delay. Not in the last stand, whose
+            // fleet works differently.
+            val beacon = game.currentBeacon
+            val useBuoys = startingEvent === beacon.event && beacon === beacon.sector.startBeacon
+                    && !beacon.sector.isLastStand && playerShip.hasAugment(AugmentBlueprint.DISTRACTION_BUOYS)
+            if (useBuoys)
+                setBuoysEvent(evaluated)
+
+            loadEvent(evaluated)
+            if (useBuoys)
+                extraText += "\n\n" + game.translator["distraction"]
             if (firstRunTip != null)
                 extraText += "\n\n" + firstRunTip
         } else {
@@ -170,6 +187,11 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             // to avoid the player getting stuck if something happens.
             options = listOf(continueEvent)
         }
+    }
+
+    private fun setBuoysEvent(event: EvaluatedEvent) {
+        buoysEvent = event
+        event.resources.modifyPursuit = -1
     }
 
     private fun loadEvent(event: EvaluatedEvent, resumed: Boolean = false) {
@@ -1235,6 +1257,8 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
                 currentEventElem.setAttribute("resumed", "true")
             if (extraText.isNotEmpty())
                 currentEventElem.setAttribute("extraText", extraText)
+            if (event === buoysEvent)
+                currentEventElem.setAttribute("buoys", "true")
             elem.addContent(currentEventElem)
         }
         if (beaconEvent)
@@ -1268,11 +1292,13 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             currentEvent = loadEEFromXML(currentEventElem, refs)
             if (currentEventElem.getAttributeValue("resumed") == "true")
                 resumedEvent = currentEvent
+            extraText = currentEventElem.getAttributeValue("extraText") ?: ""
+            if (currentEventElem.getAttributeValue("buoys") == "true")
+                setBuoysEvent(currentEvent!!)
         }
         elem.getAttributeValue("beaconChoices")?.let { path ->
             beaconEvent = true
             choicePath += path.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
-            extraText = currentEventElem.getAttributeValue("extraText") ?: ""
         }
 
         for (syntheticElem in elem.getChildren("syntheticEvent")) {
@@ -1301,6 +1327,7 @@ class DialogueWindow private constructor(val game: InGameState, val playerShip: 
             val rolled = rollsAlong(game.currentBeacon.vanillaRolls, choicePath)
             val restored = shown.withRolls(game, rolled)
             if (resumedEvent === shown) resumedEvent = restored
+            if (buoysEvent === shown) setBuoysEvent(restored)
             currentEvent = restored
             options = options.map { option ->
                 val choice = option.choice ?: return@map option
