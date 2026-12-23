@@ -28,6 +28,20 @@ class FriendlyCrewAI(private val ship: Ship) {
 
     private val aiCrew = ArrayList<AbstractCrew>()
 
+    /**
+     * True if there are both Engi or Zoltan and other crew aboard, and thus
+     * the others should do the fighting and boarding.
+     */
+    var preferGoodFighters = false
+        private set
+
+    // Once there's been nobody else to send, the Engi and Zoltan have to
+    // fight for the rest of the battle.
+    private var everyoneFights = false
+
+    private var needsMedbay = false
+    private var wantsToBoard = false
+
     private var assignments = HashMap<AbstractCrew, AITask>()
     private var newAssignments = HashMap<AbstractCrew, AITask>()
 
@@ -73,6 +87,10 @@ class FriendlyCrewAI(private val ship: Ship) {
         // Stop here if there's no crew to control, to save a tiny bit of CPU.
         if (aiCrew.isEmpty())
             return
+
+        val hasBadFighters = ship.crew.any { it.codename == "engi" || it.codename == "energy" }
+        val hasGoodFighters = ship.crew.any { it.codename != "engi" && it.codename != "energy" }
+        preferGoodFighters = hasBadFighters && hasGoodFighters && !everyoneFights
 
         // Build a new list of tasks each update, rather than having one persistent list.
         // This means that an arbitrary number of crew can be assigned to the same task,
@@ -132,6 +150,7 @@ class FriendlyCrewAI(private val ship: Ship) {
             for (i in 1..toSend) {
                 tasks += TeleportingTask(this, teleporter.room!!)
             }
+            wantsToBoard = toSend > 0
             when {
                 toSend < 0 -> teleportForceRecv = true
                 toSend > 0 -> teleportSend = true
@@ -164,6 +183,7 @@ class FriendlyCrewAI(private val ship: Ship) {
         // of it are added to the tasks list).
         // At the same time, this removes any missing crew from
         // the assignments map.
+        var medbayUnavailable = false
         for (crew in aiCrew) {
             var task = assignments[crew] ?: continue
 
@@ -175,6 +195,11 @@ class FriendlyCrewAI(private val ship: Ship) {
             val healingThreshold = if (isShipCalm) 0.99f else 0.25f
             val medbay = ship.medbay
             val medbayDangerous = medbay?.let { AIUtils.isDangerous(crew, medbay.room!!) }
+            if (crew is LivingCrew && medbay != null && crew.health / crew.maxHealth < healingThreshold &&
+                (medbay.powerSupplied == 0 || medbayDangerous == true)
+            ) {
+                medbayUnavailable = true
+            }
             if (
                 task !is HealingTask &&
                 crew is LivingCrew &&
@@ -198,6 +223,8 @@ class FriendlyCrewAI(private val ship: Ship) {
             newAssignments[crew] = task
         }
 
+        needsMedbay = medbayUnavailable
+
         // Re-use the previous assignments hashmap, being paranoid about the GC.
         val oldAssignments = assignments
         assignments = newAssignments
@@ -206,7 +233,15 @@ class FriendlyCrewAI(private val ship: Ship) {
 
         // Assign each task, if possible.
         for (task in tasks) {
-            assignTask(task)
+            if (assignTask(task))
+                continue
+
+            // Nobody else can fight, so the Engi and Zoltan have to.
+            if (preferGoodFighters && (task is CombatTask || task is TeleportingTask)) {
+                preferGoodFighters = false
+                everyoneFights = true
+                assignTask(task)
+            }
         }
 
         // Make sure all the crew are pathfinding to their target room.
@@ -252,7 +287,14 @@ class FriendlyCrewAI(private val ship: Ship) {
         return newAssignments[crew] is ManningTask
     }
 
-    private fun assignTask(task: AITask) {
+    fun systemPriority(room: Room): Int {
+        return AIUtils.systemPriority(room.system, needsMedbay, wantsToBoard)
+    }
+
+    /**
+     * Give this task to someone, if there's anyone who can do it.
+     */
+    private fun assignTask(task: AITask): Boolean {
         // Matches up to CrewAI::AttemptToAssign in FTL.
         // I really don't like copying the structure of FTL's executable, but
         // it's hard not to if we're going to get the exact same behaviour.
@@ -293,7 +335,16 @@ class FriendlyCrewAI(private val ship: Ship) {
             if (currentPriority < newPriority)
                 continue
 
-            // TODO instant assignment
+            // If someone's already busy in this room with something that isn't
+            // more important, they're the one to do it. This means someone
+            // repairing a system will fight an intruder there by themselves,
+            // rather than calling in someone else to help.
+            val isWorking = currentTask is RepairTask || currentTask is RepairBreachTask ||
+                    currentTask is ExtinguishFireTask || currentTask is CombatTask
+            if (isWorking && currentTask != task && currentTask!!.room == task.room) {
+                assignments[crew] = task
+                return true
+            }
 
             // At this point, ignore crew whose current task is the same
             // priority as the new task, to avoid crew ping-ponging between
@@ -311,10 +362,11 @@ class FriendlyCrewAI(private val ship: Ship) {
 
         // Couldn't find a suitable crewmember?
         if (bestCrew == null)
-            return
+            return false
 
         // Assign this task to the chosen crew.
         assignments[bestCrew] = task
+        return true
     }
 
     private fun isRoomDisabled(room: Room): Boolean {
@@ -453,6 +505,10 @@ abstract class AITask(val ai: FriendlyCrewAI, val room: Room) {
 
     abstract fun isSuitable(crew: AbstractCrew): Boolean
 
+    protected fun isBadAtCombat(crew: AbstractCrew): Boolean {
+        return crew.attackDamageMult < 1f || crew.maxHealth < 100f
+    }
+
     override fun toString(): String {
         return "${javaClass.simpleName}(id=${room.id},sys=${room.system?.codename})"
     }
@@ -460,7 +516,15 @@ abstract class AITask(val ai: FriendlyCrewAI, val room: Room) {
 
 class RepairTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        return AIUtils.repairPriority(room.system!!)
+        // Oxygen gets a very high priority when it's low
+        if (room.system is Oxygen && room.ship.averageOxygen < 0.25f)
+            return 0
+
+        // Shields is special
+        if (room.system is Shields)
+            return 1
+
+        return ai.systemPriority(room) + 48
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -470,7 +534,7 @@ class RepairTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class RepairBreachTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        return AIUtils.breachPriority(room)
+        return ai.systemPriority(room) + 32
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -480,7 +544,7 @@ class RepairBreachTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class ExtinguishFireTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        return AIUtils.firePriority(room)
+        return ai.systemPriority(room) + 16
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -530,8 +594,11 @@ class ManningTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class CombatTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        // TODO bad at combat penalty
-        return AIUtils.systemPriority(room.system) + 16
+        // Leave the fighting to the others, if possible
+        if (ai.preferGoodFighters && isBadAtCombat(crew))
+            return 100
+
+        return ai.systemPriority(room) + 16
     }
 
     override fun isSuitable(crew: AbstractCrew): Boolean {
@@ -560,10 +627,10 @@ class HealingTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
 
 class TeleportingTask(ai: FriendlyCrewAI, room: Room) : AITask(ai, room) {
     override fun priorityWithoutDanger(crew: AbstractCrew): Int {
-        // TODO bad at combat penalty
         // There's an urgent teleporting flag in vanilla which forces
         // a priority of 0, but it seems to never be set.
         return when {
+            ai.preferGoodFighters && isBadAtCombat(crew) -> 100
             crew.health / crew.maxHealth < 0.5f -> 100
             room.ship.teleporter!!.ionTimer > 0f -> 65
             else -> 32
