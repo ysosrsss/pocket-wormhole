@@ -6,7 +6,11 @@ import xyz.znix.xftl.layout.Room
 import xyz.znix.xftl.systems.*
 
 object AIUtils {
-    fun systemPriority(system: AbstractSystem?): Int {
+    /**
+     * @param needsMedbay True if someone should be healing but can't
+     * @param wantsToBoard True if there are crew to send to the other ship
+     */
+    fun systemPriority(system: AbstractSystem?, needsMedbay: Boolean = false, wantsToBoard: Boolean = false): Int {
         // Copied from FTL, see doc/crew-ai
         return when (system) {
             is Shields -> 0
@@ -18,6 +22,8 @@ object AIUtils {
             is Cloaking, is MindControl, is Hacking -> 5
             is Sensors, is BackupBattery -> 6
             is Doors -> 7
+            is Medbay -> if (needsMedbay) 1 else 2
+            is Teleporter -> if (wantsToBoard) 1 else 3
             null -> 8
             else -> 8
         }
