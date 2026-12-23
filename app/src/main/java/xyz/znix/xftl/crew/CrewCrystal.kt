@@ -15,6 +15,7 @@ class CrewCrystal(blueprint: CrewBlueprint, animations: Animations, room: Room, 
 
     override val movementSpeed: Float get() = BASE_MOVEMENT_SPEED * 0.8f
     override val raceMaxHealth: Float get() = 125f
+    override val isRocky: Boolean get() = true
     override val fireFightingSpeed: Float get() = 0.83f
     override val shotSound: String get() = "rockThrow"
 

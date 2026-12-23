@@ -103,10 +103,15 @@ class ShieldDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
                 chargeTimer = chargeDuration()
 
             chargeTimer = min(chargeTimer, chargeDuration())
+            val oldTimer = chargeTimer
             chargeTimer -= dt
+
+            if (oldTimer >= CHARGE_SOUND_TIME && chargeTimer < CHARGE_SOUND_TIME)
+                game.sounds.getSampleOrWarn("shieldDroneCharge")?.play()
 
             if (chargeTimer <= 0f) {
                 targetShip.superShield++
+                game.sounds.getSampleOrWarn("shieldDroneActivate")?.play()
                 chargeTimer = chargeDuration()
                 glowTimer = GRANT_FLASH_TIME
             }
@@ -129,6 +134,9 @@ class ShieldDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
 
     companion object {
         private const val UNSTARTED = -1f
+
+        // The charging sound starts this long before a point is granted.
+        private const val CHARGE_SOUND_TIME = 1.5f
 
         // How long the _glow sprite flashes when a point is granted.
         // Guessed - vanilla's exact flash duration isn't documented.

@@ -328,7 +328,7 @@ abstract class AbstractCrew(
 
     // Vanilla plays soft loops while crew work or fight. Like fire, their
     // volume scales with the number of crew contributing to the same loop.
-    private val repairLoop by lazy { game.sounds.getLoop("repair") }
+    private val repairLoop by lazy { game.sounds.getLoop(repairSound) }
     private val extinguishLoop by lazy { game.sounds.getLoop("extinguish") }
     private val brawlingLoop by lazy { game.sounds.getLoop("brawling") }
 
@@ -343,14 +343,27 @@ abstract class AbstractCrew(
     }
     private var repairThudTimer = 0f
 
+    // Set once the foot has come down in this loop of the animation.
+    private var hasStomped = false
+
+    /**
+     * Rock and Crystal crew stomp out fires instead of using an extinguisher.
+     */
+    private fun updateFireStomp() {
+        val footDown = icon.frame == icon.frameCount - 1
+        if (footDown && !hasStomped && room.ship.isPlayerShip)
+            game.sounds.getSampleOrWarn("rockStomp${(1..2).random()}")?.play()
+        hasStomped = footDown
+    }
+
     /**
      * Keep the repair sound going this frame. Most races use the generic
-     * repair loop; Rocks play a random thud (see [rockRepairThuds]). Like
+     * repair loop; Rock and Crystal crew play a random thud (see [rockRepairThuds]). Like
      * [LoopHandle.continueLoopPlayerOnly], thuds are only audible on the
      * player's own ship.
      */
     private fun continueRepairSound(dt: Float) {
-        if (this is CrewRock) {
+        if (isRocky) {
             if (rockRepairThuds.isEmpty())
                 return
             if (!room.ship.isPlayerShip)
@@ -773,7 +786,10 @@ abstract class AbstractCrew(
         currentFireSlot = selectFireOrBreach(currentFireSlot, room.fires)
         if (currentFireSlot != -1) {
             currentAction = Action.FIRE_FIGHTING
-            extinguishLoop.continueLoopPlayerOnly(room.ship)
+            if (isRocky)
+                updateFireStomp()
+            else
+                extinguishLoop.continueLoopPlayerOnly(room.ship)
 
             // See doc/fires. We include the 1.2x multiplier here, rather
             // than in the fire speed multiplier.
@@ -1555,6 +1571,29 @@ abstract class AbstractCrew(
     }
 
     /**
+     * Engi, Mantis, Rock, Zoltan, Lanius and Crystal crew have their own
+     * death sounds. The others (human, slug and ghost) share a gendered set.
+     */
+    protected open val deathSound: String
+        get() = when (codename) {
+            "engi" -> "engiDeath"
+            "mantis" -> "mantisDeath"
+            "rock" -> "rockDeath"
+            "energy" -> "energyDeath"
+            "crystal" -> "crystalDeath"
+            else -> if ((this as? LivingCrew)?.info?.hasFemaleVoice == true)
+                "femaleDeath${(1..3).random()}"
+            else
+                "death${(1..2).random()}"
+        }
+
+    /** The loop played while repairing something, unless this crew [isRocky]. */
+    protected open val repairSound: String get() = "repair"
+
+    /** True for crew that stomp and thud about: Rock and Crystal. */
+    protected open val isRocky: Boolean get() = false
+
+    /**
      * [playSound] is false for crew going down with their destroyed ship:
      * vanilla only plays the hull explosion then, not a scream per crew.
      */
@@ -1562,25 +1601,6 @@ abstract class AbstractCrew(
         if (!playSound)
             return
 
-        // Death sounds: engi, mantis, rock, zoltan and crystal crew have
-        // race-specific ones (the engiDeath wiring is user-confirmed by
-        // ear against vanilla); every other race (human, slug, ghost,
-        // anaerobic) uses the generic gendered set death1-2 /
-        // femaleDeath1-3 - slugs reusing the human sounds is also the
-        // fandom wiki's Slugs-trivia note. The old slug mapping played
-        // shrikeDeath, a leftover of the cut Shrike race that sounds like
-        // the Engi death, which is what the reporter heard.
-        val deathSound = when (codename) {
-            "engi" -> "engiDeath"
-            "mantis" -> "mantisDeath"
-            "rock" -> "rockDeath"
-            "zoltan" -> "energyDeath"
-            "crystal" -> "crystalDeath"
-            else -> if ((this as? LivingCrew)?.info?.hasFemaleVoice == true)
-                "femaleDeath${(1..3).random()}"
-            else
-                "death${(1..2).random()}"
-        }
         game.sounds.getSampleOrWarn(deathSound)?.play()
     }
 

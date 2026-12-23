@@ -159,6 +159,7 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
         override val hasDyingAnimation: Boolean get() = false
         override val suffocationMultiplier: Float get() = 0f
         override val fireDamageMult: Float get() = 0f
+        override val deathSound: String get() = "sysExplosion"
 
         override val mode: SlotType get() = occupancySlotType
 
@@ -275,7 +276,9 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
 
             // Play the explosion animation whenever a drone is killed.
             ship.playCentredAnimation(explodeAnimation, getPixelPositionCentre())
-            explodeSound.play()
+            // The death sound has already been played if it was shot.
+            if (currentAction != Action.DYING)
+                explodeSound.play()
         }
 
         override fun saveToXML(elem: Element, refs: ObjectRefs) {
