@@ -23,6 +23,22 @@ object AIUtils {
         }
     }
 
+    fun repairPriority(system: AbstractSystem): Int {
+        // Oxygen gets a very high priority when it's low
+        if (system is Oxygen && system.room!!.ship.averageOxygen < 0.25f)
+            return 0
+
+        // Shields is special
+        if (system is Shields)
+            return 1
+
+        return systemPriority(system) + 48
+    }
+
+    fun breachPriority(room: Room): Int = systemPriority(room.system) + 32
+
+    fun firePriority(room: Room): Int = systemPriority(room.system) + 16
+
     @Suppress("RedundantIf")
     fun isDangerous(crew: AbstractCrew, room: Room): Boolean {
         // As per doc/crew-ai, the room is dangerous:
