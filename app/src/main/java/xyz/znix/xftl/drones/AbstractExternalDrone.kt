@@ -125,6 +125,11 @@ abstract class AbstractExternalDrone(
         }
         stunRotationAnimation = 0f
 
+        // Once the fight's over, the player's drones have nothing to fly
+        // around and hang in place. Those of the enemy keep on flying.
+        if (onEnemy && ownerShip.isPlayerShip && ownerShip.sys.getEnemyOf(ownerShip) != targetShip)
+            return
+
         flightController.update(dt)
     }
 
@@ -147,12 +152,12 @@ abstract class AbstractExternalDrone(
         if (!onEnemy)
             return
 
-        // If we're deployed to an enemy ship, check if it's gone.
-        if (ownerShip.sys.getEnemyOf(ownerShip) == targetShip)
+        // If we're deployed to an enemy ship, check if it's gone. If it's only
+        // stopped being hostile (it surrendered, or lost its crew) then the
+        // drones stay around it.
+        if (ownerShip.sys.isShipPresent(ownerShip) && ownerShip.sys.isShipPresent(targetShip))
             return
 
-        // TODO don't explode in the case of enemy combat drones when
-        //  the enemy ship surrenders.
         removeInstance()
         targetShip.externalDrones.remove(this)
     }
