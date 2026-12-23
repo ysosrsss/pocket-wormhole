@@ -78,10 +78,6 @@ class AntiPersonnelDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         }
     }
 
-    override fun drawPawn() {
-        // TODO draw the green glow when turned on
-    }
-
     override fun makePawn(room: Room): Pawn = BattlePawn(room)
 
     private inner class BattlePawn(room: Room) : AbstractIndoorsDrone.Pawn(room) {

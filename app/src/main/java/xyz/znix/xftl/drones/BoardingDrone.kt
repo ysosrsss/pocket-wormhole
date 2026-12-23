@@ -175,10 +175,6 @@ class BoardingDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         projectile?.destroyFlying()
     }
 
-    override fun drawPawn() {
-        // TODO draw the green glow when turned on
-    }
-
     override fun makePawn(room: Room): Pawn = BoardingPawn(room)
 
     // A drone still flying when the ship it was sent at leaves (destroyed,

@@ -1,13 +1,15 @@
 package xyz.znix.xftl.drones
 
 import org.jdom2.Element
+import xyz.znix.xftl.Constants
 import xyz.znix.xftl.Ship
 import xyz.znix.xftl.crew.AbstractCrew
 import xyz.znix.xftl.crew.AbstractCrewDamage
 import xyz.znix.xftl.crew.CrewBlueprint
 import xyz.znix.xftl.game.InGameState
+import xyz.znix.xftl.f
 import xyz.znix.xftl.layout.Room
-import xyz.znix.xftl.rendering.Graphics
+import xyz.znix.xftl.rendering.Image
 import xyz.znix.xftl.savegame.ObjectRefs
 import xyz.znix.xftl.savegame.RefLoader
 import xyz.znix.xftl.savegame.SaveUtil
@@ -100,8 +102,6 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
     }
 
     protected abstract fun updatePawn(dt: Float)
-
-    protected abstract fun drawPawn()
 
     private fun getPawnBlueprint(game: InGameState): CrewBlueprint {
         return game.blueprintManager[pawnCodename] as CrewBlueprint
@@ -246,9 +246,19 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
             super.updateAnimation()
         }
 
-        override fun draw(g: Graphics) {
-            super.draw(g)
-            drawPawn()
+        override fun drawImage(x0: Float, y0: Float, x1: Float, y1: Float, baseFrame: Image, alpha: Float) {
+            super.drawImage(x0, y0, x1, y1, baseFrame, alpha)
+
+            // The lights on the drone are a separate image, in the colour of its side.
+            val lights = game.getImgIfExists("img/people/${codename}_layer1.png") ?: return
+            val texX = baseFrame.textureOffsetX.f
+            val texY = baseFrame.textureOffsetY.f
+            val colour = if (ownerShip.isPlayerShip) Constants.SYS_ENERGY_ACTIVE else Constants.SYS_ENERGY_BROKEN
+            lights.draw(
+                x0, y0, x1, y1,
+                texX, texY, texX + baseFrame.width, texY + baseFrame.height,
+                alpha, colour
+            )
         }
 
         override fun dealDamage(damage: AbstractCrewDamage) {
