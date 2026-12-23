@@ -8,12 +8,9 @@ class CrewHuman(blueprint: CrewBlueprint, animations: Animations, room: Room, mo
     LivingCrew(blueprint, animations, room, mode) {
 
     override fun drawImage(x0: Float, y0: Float, x1: Float, y1: Float, baseFrame: Image, alpha: Float) {
-        // For humans, enemies always draw without colouring.
-        // IDK if they're also always male in vanilla, since that's likely
-        // stored next to the colour there too, but if so I'm fine with an
-        // inconsistency there.
-        val skipColours = ownerShip?.isPlayerShip != true
+        // Enemy humans have a white shirt instead of a coloured one.
+        val whiteShirt = ownerShip?.isPlayerShip != true
 
-        info.drawImage(x0, y0, x1, y1, baseFrame, alpha, skipColours)
+        info.drawImage(x0, y0, x1, y1, baseFrame, alpha, whiteShirt)
     }
 }

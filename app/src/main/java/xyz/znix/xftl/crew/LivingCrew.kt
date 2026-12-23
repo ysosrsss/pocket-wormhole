@@ -185,7 +185,7 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
     }
 
     override fun drawImage(x0: Float, y0: Float, x1: Float, y1: Float, baseFrame: Image, alpha: Float) {
-        info.drawImage(x0, y0, x1, y1, baseFrame, alpha, true)
+        info.drawImage(x0, y0, x1, y1, baseFrame, alpha, false)
     }
 
     override fun onMidTeleport() {
@@ -415,7 +415,7 @@ class LivingCrewInfo(
         x1: Float, y1: Float,
         baseFrame: Image,
         alpha: Float,
-        skipColours: Boolean
+        whiteShirt: Boolean
     ) {
         val texX0 = baseFrame.textureOffsetX
         val texY0 = baseFrame.textureOffsetY
@@ -438,15 +438,15 @@ class LivingCrewInfo(
         // Draw the base image, without any tinting
         fullBaseImage.draw(x0, y0, x1, y1, texX0.f, texY0.f, texX1.f, texY1.f, alpha, Colour.white)
 
-        if (skipColours)
-            return
-
         // Draw all the layers
         for ((index, path) in imageNames.withIndex()) {
             val layer = game.getImg(path)
 
             val colours = race.colourFilters[index]
-            val filter = colours[effectiveColour % colours.size]
+            val filter = when {
+                whiteShirt && index == 0 -> Colour.white
+                else -> colours[effectiveColour % colours.size]
+            }
 
             layer.draw(x0, y0, x1, y1, texX0.f, texY0.f, texX1.f, texY1.f, alpha, filter)
         }
