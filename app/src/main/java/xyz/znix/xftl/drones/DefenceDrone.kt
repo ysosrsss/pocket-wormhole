@@ -49,9 +49,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
     // at the same one twice.
     private var lastShotAtTarget: AbstractProjectile? = null
 
-    // This stores the drone we're currently pointing at, and
-    // we'll only randomly select another one after we shoot.
-
     override fun onInit() {
         offImage = game.getImg("img/ship/drones/${type.droneImage}_base.png")
         onImage = game.getImg("img/ship/drones/${type.droneImage}_charged.png")
@@ -337,8 +334,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
             return
         if (point.y !in -150..450)
             return
-
-        // If we were previously targeting a drone, pick another one.
 
         val shot = InterceptorLaser(ownerShip, weapon)
         targetShip.projectiles += shot
