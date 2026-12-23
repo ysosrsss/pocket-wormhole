@@ -130,6 +130,7 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     private val playerShipNoFuel = game.getImg("img/map/map_icon_ship_fuel.png")
 
     private val noFuelImage = game.getImg("img/map/map_fuel_text_nofuel.png")
+    private val waitingImage = game.getImg("img/map/map_fuel_text_waiting.png")
     private val waitDistressFrame = game.getImg("img/map/side_wait_distress.png")
     private val waitTooltip = FixedStandardTooltip(game, "tooltip_map_wait")
     private val distressTooltip = FixedStandardTooltip(game, "tooltip_map_distress")
@@ -201,6 +202,12 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     // In the last stand vanilla always has a WAIT button: the out-of-fuel
     // one, or with fuel one of its own (GitHub issue #85).
     private val lastStandWait: Boolean get() = sector.isLastStand && !outOfFuel
+
+    // After pressing WAIT the map stays open for a moment, with the fleet
+    // moving up, before the wait itself happens (what's in waitAction).
+    private var waitAction: (() -> Unit)? = null
+    private var waitTimer = 0f
+    private val waiting: Boolean get() = waitAction != null
 
     init {
         // The buttons are fiddly to set up, as they move depending on
@@ -465,7 +472,16 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
         }
 
         // If we're out of fuel, tint the map black and draw the text on top
-        if (outOfFuel) {
+        if (waiting) {
+            g.colour = Constants.JUMP_NO_FUEL_TINT
+            g.fillRect(position.x, position.y, size.x, size.y)
+
+            // Vanilla draws this 28px right of the no-fuel text's centre
+            waitingImage.drawAlignedCentred(
+                position.x + size.x / 2 + 28, position.y + size.y / 2,
+                waitingImage.width * 3f, waitingImage.height * 3f
+            )
+        } else if (outOfFuel) {
             g.colour = Constants.JUMP_NO_FUEL_TINT
             g.fillRect(position.x, position.y, size.x, size.y)
 
@@ -592,7 +608,11 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
             size.y.f
         )
 
-        var fleetControlX = mapBase.x + dangerZoneRHS - 181f
+        // The fleet moves up to its next position while waiting
+        val waitProgress = if (waiting) (waitTimer / WAIT_TIME).coerceIn(0f, 1f) else 0f
+        val fleetFrontX = dangerZoneRHS + (nextDangerZoneRHS - dangerZoneRHS) * waitProgress
+
+        var fleetControlX = mapBase.x + fleetFrontX - 181f
         val fleetControlY = mapBase.y + sector.dangerZoneCentre.y - 498f
         fleetControlImg.draw(fleetControlX, fleetControlY)
 
@@ -801,7 +821,7 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                 game,
                 ConstPoint(waitButtonX, frameY + 9), ConstPoint(waitButtonWidth, 36),
                 waitText, 4, font, 27,
-                { waitOutOfFuel() }
+                { startWaiting(::waitOutOfFuel) }
             ) {
                 override fun draw(g: Graphics) {
                     super.draw(g)
@@ -886,7 +906,7 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                 ConstPoint(waitButtonX, frameY + 9), ConstPoint(waitButtonWidth, 36),
                 waitText, 4, font, 27
             ) {
-                waitLastStand()
+                startWaiting(::waitLastStand)
             }
         }
     }
@@ -904,6 +924,13 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     }
 
     override fun updateUI(x: Int, y: Int) {
+        // Nothing can be selected while waiting
+        if (waiting) {
+            hovered = null
+            super.updateUI(-1000, -1000)
+            return
+        }
+
         super.updateUI(x, y)
 
         // No beacon hover while the leave-crew confirm is up.
@@ -979,6 +1006,9 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     }
 
     override fun mouseClick(button: Int, x: Int, y: Int) {
+        if (waiting)
+            return
+
         if (!tapArmGate(button, x, y))
             return
 
@@ -1103,6 +1133,23 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
             showSectorMapCallback()
     }
 
+    private fun startWaiting(action: () -> Unit) {
+        if (waiting)
+            return
+        waitTimer = 0f
+        waitAction = action
+    }
+
+    override fun updateAlways(dt: Float) {
+        val action = waitAction ?: return
+        waitTimer += dt
+        if (waitTimer < WAIT_TIME)
+            return
+
+        waitAction = null
+        action()
+    }
+
     private fun waitOutOfFuel() {
         val beacon = game.currentBeacon
         val environment = beacon.environmentType
@@ -1155,6 +1202,9 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     }
 
     override fun escapePressed() {
+        if (waiting)
+            return
+
         // Escape dismisses the confirm first (issue #98); vanilla's other
         // confirms behave the same way.
         if (leaveCrewConfirm) {
@@ -1287,6 +1337,9 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     companion object {
         // The width of the glow around the edge of the window
         private const val GLOW = 7
+
+        /** How long the map shows 'Waiting...' for after pressing WAIT, in seconds. */
+        private const val WAIT_TIME = 2f
 
         /** Line-spacing multiplier for the base-countdown label (issue #149). */
         private const val COUNTDOWN_LINE_SPACING_SCALE = 0.75f

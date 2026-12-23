@@ -20,6 +20,12 @@ abstract class Window {
         }
 
     /**
+     * Called every frame while this is the open window, even though the
+     * game itself is paused.
+     */
+    open fun updateAlways(dt: Float) = Unit
+
+    /**
      * This is added to the window's position, after it's position
      * to make it centred was calculated.
      */

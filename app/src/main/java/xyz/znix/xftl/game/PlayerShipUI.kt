@@ -1198,6 +1198,9 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             anim.update(dt)
         }
         resourceDeltaAnimations.removeIf { it.finished }
+
+        if (pauseWindow == null)
+            currentWindow?.updateAlways(dt)
     }
 
     fun render(gc: GameContainer, g: Graphics) {
