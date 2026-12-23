@@ -331,7 +331,7 @@ public class InGameState extends MainGame.GameState {
         // Fleet-elite beacons are overtaken; their ASB applies unless it's
         // a nebula beacon or the exit beacon on easy (the same exceptions
         // the FLEET_EASY* event picks encode).
-        ASBTarget loadedAsb = currentBeacon.getEvent().getAsbTarget();
+        ASBTarget loadedAsb = currentBeacon.getHazardsCleared() ? null : currentBeacon.getEvent().getAsbTarget();
         if (loadedAsb == null && (enemy == null || enemy.getBoss() == null)
                 && currentBeacon.getState() == Beacon.State.OVERTAKEN
                 && currentBeacon.getEnvironmentType() != Beacon.EnvironmentType.NEBULA
@@ -2349,6 +2349,17 @@ public class InGameState extends MainGame.GameState {
         ASBTarget asbTarget = event.getAsbTarget();
         if (asbTarget != null)
             asb.arm(asbTarget, Boolean.TRUE.equals(hostileState));
+    }
+
+    /**
+     * True if an anti-ship battery is shooting at this beacon.
+     */
+    public boolean isASBArmed() {
+        return asb.getArmedTarget() != null;
+    }
+
+    public void disarmASB() {
+        asb.disarm();
     }
 
     // For use by the debug console

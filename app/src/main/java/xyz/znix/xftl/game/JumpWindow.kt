@@ -1103,11 +1103,27 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     }
 
     private fun waitOutOfFuel() {
+        val beacon = game.currentBeacon
+        val environment = beacon.environmentType
+        val wasShotAt = game.isASBArmed
+
         // Close the window and advance the fleet
-        jump(game.currentBeacon)
+        jump(beacon)
         game.advanceFleet()
 
-        // TODO the escape events that play when you were in a dangerous environment
+        // Waiting next to something dangerous first gets us away from it
+        val escapeEvent: String? = when {
+            environment == Beacon.EnvironmentType.ASTEROID -> "FUEL_ESCAPE_ASTEROIDS"
+            environment == Beacon.EnvironmentType.SUN -> "FUEL_ESCAPE_SUN"
+            environment == Beacon.EnvironmentType.PULSAR -> "FUEL_ESCAPE_PULSAR"
+            beacon.isOvertaken -> null
+            environment == Beacon.EnvironmentType.ION_STORM -> "FUEL_ESCAPE_STORM"
+            wasShotAt -> "FUEL_ESCAPE_PDS"
+            else -> null
+        }
+        beacon.hazardsCleared = true
+        // The fleet's own guns are set up by its event
+        game.disarmASB()
 
         // Pick a suitable event
         val eventName: String = when {
@@ -1125,6 +1141,12 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
 
         // TODO make this seed reproducable if the game is reloaded?
         game.shipUI.showEventDialogue(event, Random.nextInt())
+
+        // This is shown in front of the event
+        if (escapeEvent != null) {
+            val escape = game.eventManager[escapeEvent].resolve()
+            game.shipUI.showSyntheticDialogue(DialogueWindow.SyntheticEvent(escape.text!!.resolve(Random)))
+        }
 
         // Clear the environment, so if the beacon was overtaken it now
         // has the enemy background etc there.

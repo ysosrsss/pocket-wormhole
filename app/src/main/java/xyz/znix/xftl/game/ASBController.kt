@@ -46,7 +46,8 @@ import kotlin.random.Random
  * saved (vanilla does serialise it; see the plan's follow-up note).
  */
 class ASBController(private val game: InGameState) {
-    private var armedTarget: ASBTarget? = null
+    var armedTarget: ASBTarget? = null
+        private set
 
     /** Which ships the battery fires at, while it's armed. */
     val target: ASBTarget? get() = armedTarget

@@ -77,15 +77,22 @@ class Beacon(
      */
     var vanillaEnvironment: EnvironmentType? = null
 
+    /**
+     * True once the player has waited here without fuel, which gets them away
+     * from whatever was dangerous about this beacon.
+     */
+    var hazardsCleared: Boolean = false
+
     val environmentType: EnvironmentType
         get() {
             var type = vanillaEnvironment ?: event.environment ?: EnvironmentType.NORMAL
             if (inNebula && type == EnvironmentType.NORMAL)
                 type = EnvironmentType.NEBULA
             return when {
-                !isOvertaken -> type
+                !isOvertaken && !hazardsCleared -> type
 
-                // If this beacon has been overtaken, clear any special events,
+                // If this beacon has been overtaken or we've got away from its
+                // hazards, clear any special events,
                 // though preserving the nebula-ness of this beacon.
                 type == EnvironmentType.NEBULA || type == EnvironmentType.ION_STORM -> EnvironmentType.NEBULA
                 else -> EnvironmentType.NORMAL
@@ -104,7 +111,7 @@ class Beacon(
      * hazard icon but doesn't impose the IN DANGER ship-menu lockout.
      */
     val showsHazardIcon: Boolean
-        get() = !isOvertaken && (environmentType.isMapHazard || event.asbTarget != null)
+        get() = !isOvertaken && !hazardsCleared && (environmentType.isMapHazard || event.asbTarget != null)
 
     /**
      * The sector this beacon resides within.
@@ -318,6 +325,7 @@ class Beacon(
         vanillaEnvironment?.let { SaveUtil.addTag(elem, "vanillaEnvironment", it.name) }
         SaveUtil.addTagBoolIfTrue(elem, "overtaken", isOvertaken)
         SaveUtil.addTagBoolIfTrue(elem, "underAttack", isUnderAttack)
+        SaveUtil.addTagBoolIfTrue(elem, "hazardsCleared", hazardsCleared)
 
         // Save the event by name - events are immutable and are
         // loaded from the game's XML, so we only need to uniquely
@@ -392,6 +400,7 @@ class Beacon(
             beacon.vanillaEnvironment = SaveUtil.getOptionalTag(elem, "vanillaEnvironment")?.let(EnvironmentType::valueOf)
             beacon.isOvertaken = SaveUtil.getOptionalTagBool(elem, "overtaken") ?: false
             beacon.isUnderAttack = SaveUtil.getOptionalTagBool(elem, "underAttack") ?: false
+            beacon.hazardsCleared = SaveUtil.getOptionalTagBool(elem, "hazardsCleared") ?: false
 
             // Load environment-specific data, if we've visited this beacon.
             val envName = elem.getAttributeValue("env")
