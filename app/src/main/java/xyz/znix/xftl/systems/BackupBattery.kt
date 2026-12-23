@@ -26,7 +26,7 @@ class BackupBattery(blueprint: SystemBlueprint) : SubSystem(blueprint) {
             else -> undamagedEnergy * 2
         }
 
-    // TODO draw the white power padlock around the system's power bars while it's active.
+    override val hasWhiteLockingBox: Boolean get() = timeRemaining != null
 
     override fun update(dt: Float) {
         super.update(dt)

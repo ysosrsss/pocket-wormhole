@@ -142,6 +142,9 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
      */
     open val hasWhiteLockingBox: Boolean get() = false
 
+    // Not serialised, since it's only for flashing the icon.
+    private var lockedFlashTimer = 0f
+
     open fun update(dt: Float) {
         if (!damaged) {
             repairProgress = 0f
@@ -372,8 +375,14 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
         }
 
         if (!isIonised) {
-            // TODO flash blue when hacking/mind control/cloaking/backup battery is active
-            val icon = game.getImg("img/icons/s_${codename}_${iconColourName}1.png")
+            // The icon flashes blue while the system's locked by being used or hacked.
+            var colourName = iconColourName
+            if (hasWhiteLockingBox || isHackActive) {
+                lockedFlashTimer = (lockedFlashTimer + game.renderingDeltaTime) % LOCKED_FLASH_PERIOD
+                if (lockedFlashTimer in LOCKED_FLASH_PERIOD * 0.25f..LOCKED_FLASH_PERIOD * 0.75f)
+                    colourName = "blue"
+            }
+            val icon = game.getImg("img/icons/s_${codename}_${colourName}1.png")
 
             // Vanilla draws the icon three times when it's hovered, so the small amount of glow
             // around the image becomes a lot stronger.
@@ -676,6 +685,8 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
          * The time in seconds a system is locked per ion damage.
          */
         const val TIME_PER_ION = 5f
+
+        private const val LOCKED_FLASH_PERIOD = 0.75f
     }
 }
 

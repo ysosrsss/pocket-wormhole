@@ -2033,6 +2033,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         }
 
         // Draw all the crew boxes
+        crewBoxTimer += game.renderingDeltaTime
         crewBaseY = oxyY + 59
         touchLockdownButtons = emptyList()
         for ((index, crew) in ship.sys.playerCrew.withIndex()) {
@@ -2123,12 +2124,18 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
         oxygenEvadeFont.drawString(11f, crewSaveLoadY + 55f, message, Colour.white)
     }
 
+    // For the animations in the crew boxes, which are all in step.
+    private var crewBoxTimer = 0f
+    private val crewBoxMindControl by lazy { game.animations["mindcontrol"].startLooping(game) }
+    private val crewBoxStun by lazy { AbstractCrew.STUN_ANIM.startLooping(game) }
+
     private fun drawCrewBox(g: Graphics, crew: LivingCrew, x: Int, y: Int) {
         val clonebay = ship.clonebay
 
         val isMindControlled = crew.mindControlledBy != null
         val isStunned = crew.isStunned
-        val isFlashingHealth = false // TODO
+        val isFlashingHealth = crew.health > 0f && crew.health <= AbstractCrew.LOW_HEALTH_WARNING_HP &&
+                crewBoxTimer % 1f < 0.5f
         val isCloning = clonebay?.queue?.contains(crew) ?: false
         val cloneDyingProgress =
             if (clonebay?.queue?.lastOrNull() == crew)
@@ -2164,7 +2171,7 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
             // hovered crewmember's expanded skill panel already shows all
             // the skills, so skip the indicator there.
             val trainedSkill = crew.lastTrainedSkill
-            if (trainedSkill != null) {
+            if (trainedSkill != null && !isFlashingHealth) {
                 val iconX = x + CREW_BOX_WIDTH + 1
                 val icon = game.getImg(trainedSkill.iconPath)
                 icon.draw(iconX.f, y.f, SYS_ENERGY_ACTIVE)
@@ -2245,6 +2252,19 @@ class PlayerShipUI(val ship: Ship, private val game: InGameState) {
 
         // Draw the crew portrait, mostly so you can see what race they are.
         crew.drawPortrait(x - 1, y - 3, true)
+
+        // The same animations as those shown above the crewmember on the ship
+        if (isMindControlled) {
+            crewBoxMindControl.timer = crewBoxTimer % crewBoxMindControl.duration
+            crewBoxMindControl.draw(x + 9f, y + 1f, CREW_BOX_MIND_CONTROLLED)
+        } else if (isStunned) {
+            crewBoxStun.timer = crewBoxTimer % crewBoxStun.duration
+            crewBoxStun.draw(x + 9f, y + 1f, Colour(255, 255, 0))
+        }
+
+        // The warning in the corner of badly hurt crew
+        if (isFlashingHealth && !drawSkills)
+            game.getImg("img/warnings/health_low.png").draw(x + CREW_BOX_WIDTH - 2, y - 5)
 
         // Draw the crew name
         crewNameText.drawString(x + 33f, y + 14f, crew.info.shortName, CREW_BOX_NAME_COLOUR)
