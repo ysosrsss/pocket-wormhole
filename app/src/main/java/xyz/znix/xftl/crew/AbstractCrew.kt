@@ -99,6 +99,11 @@ abstract class AbstractCrew(
     // This is used to avoid restarting the walking animation unless necessary.
     private var walkDirection: Direction? = null
 
+    private var fireSpray: FireSpray? = null
+
+    // Set once the foot has come down in this loop of the animation.
+    private var sprayedThisStomp = false
+
     // When you set the room, be sure to call positionChanged!
     var room: Room = initialRoom
         private set
@@ -816,7 +821,7 @@ abstract class AbstractCrew(
                 }
             }
 
-            // TODO draw the fire extinguisher particles.
+            updateFireSpray(dt)
 
             return
         }
@@ -879,6 +884,10 @@ abstract class AbstractCrew(
     }
 
     open fun draw(g: Graphics) {
+        // The extinguisher's spray goes behind the crewmember.
+        if (currentAction == Action.FIRE_FIGHTING)
+            fireSpray?.draw(screenX.f, screenY.f)
+
         val sprite = computeSpriteDraw()
 
         drawBackground(sprite.frame, sprite.x0, sprite.y0, sprite.x1, sprite.y1, sprite.opacity)
@@ -1331,6 +1340,48 @@ abstract class AbstractCrew(
         return pos
     }
 
+    /**
+     * Rock and Crystal crew raise a cloud of dust when they stamp on a fire,
+     * everyone else has an extinguisher.
+     */
+    private fun updateFireSpray(dt: Float) {
+        if (codename == "rock" || codename == "crystal") {
+            val spray = fireSpray ?: FireSpray(game, 20.8f, 0.8f).also { fireSpray = it }
+            spray.move(dt)
+
+            val footDown = icon.frame == icon.frameCount - 1
+            if (footDown && !sprayedThisStomp)
+                spray.burst(15f, 15f)
+            sprayedThisStomp = footDown
+            return
+        }
+
+        val spray = fireSpray ?: FireSpray(game, 16f, 1f).also { fireSpray = it }
+        when (dirAsString(fireDirection())) {
+            "up" -> spray.update(dt, 14f, 4f, 270f)
+            "down" -> spray.update(dt, 7f, 17f, 90f)
+            "left" -> spray.update(dt, 4f, 10f, 180f)
+            else -> spray.update(dt, 15f, 15f, 0f)
+        }
+    }
+
+    /** The way to face to put out the fire in [currentFireSlot]. */
+    private fun fireDirection(): Direction {
+        // Note that currentFireSlot can be -1 while we're deserialising
+        // It'll later be changed and updateAnimation called again, but in
+        // the meantime we mustn't crash.
+        val firePos = when {
+            currentFireSlot == -1 -> ConstPoint.ZERO
+            else -> room.slotToPoint(currentFireSlot)
+        }
+
+        // If it's in the same cell as us, point down.
+        if (firePos posEq roomPosition!!)
+            return Direction.DOWN
+
+        return Direction.bestFit(roomPosition!!, firePos)
+    }
+
     private fun dirAsString(dir: Direction): String {
         return when (dir) {
             Direction.UP -> "up"
@@ -1467,22 +1518,7 @@ abstract class AbstractCrew(
             }
 
             Action.FIRE_FIGHTING -> {
-                // Note that currentFireSlot can be zero while we're deserialising
-                // It'll later be changed and updateAnimation called again, but in
-                // the meantime we mustn't crash.
-                val firePos = when {
-                    currentFireSlot == -1 -> ConstPoint.ZERO
-                    else -> room.slotToPoint(currentFireSlot)
-                }
-
-                val direction: Direction = if (firePos posEq roomPosition!!) {
-                    // If it's in the same cell as us, point down.
-                    Direction.DOWN
-                } else {
-                    Direction.bestFit(roomPosition!!, firePos)
-                }
-
-                anims["${codename}_fire_${dirAsString(direction)}"].startLooping(game)
+                anims["${codename}_fire_${dirAsString(fireDirection())}"].startLooping(game)
             }
         }
 
