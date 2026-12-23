@@ -89,6 +89,12 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
 
     private var skillIndicatorTimer = 0f
 
+    /** The skill whose icon is shown above this crewmember, after reaching a new level of it. */
+    var levelUpSkill: Skill? = null
+        private set
+
+    private var levelUpTimer = 0f
+
     override val playerControllable: Boolean
         get() = mindControlledBy == null && ownerShip?.isPlayerShip == true
 
@@ -148,6 +154,12 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
 
         super.update(dt)
 
+        if (levelUpSkill != null) {
+            levelUpTimer += dt
+            if (levelUpTimer >= LEVEL_UP_TIME)
+                levelUpSkill = null
+        }
+
         // Countdown how long the experience indicator stays on this
         // crewmember's crew box after their last point of experience.
         if (skillIndicatorTimer > 0f) {
@@ -161,6 +173,8 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
 
     override fun drawForeground(g: Graphics) {
         super.drawForeground(g)
+
+        drawLevelUp()
 
         if (mindControlledBy == null)
             return
@@ -182,6 +196,40 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
             // Draw in the centre, above the crew
             mindControlAnimation!!.draw(screenX.f + 9, screenY.f, filter)
         }
+    }
+
+    /** The skill's icon appears, while a larger copy of it grows and fades away. */
+    private fun drawLevelUp() {
+        val skill = levelUpSkill ?: return
+        if (currentAction == Action.DYING)
+            return
+
+        val icon = game.getImg("img/icons/s_${skill.xmlName}_overlay.png")
+        val colour = when (getSkillLevel(skill)) {
+            SkillLevel.BASE -> LEVEL_UP_BASE
+            SkillLevel.PARTIAL -> LEVEL_UP_PARTIAL
+            SkillLevel.MAX -> LEVEL_UP_MAX
+        }
+        val progress = levelUpTimer / LEVEL_UP_TIME * 2f
+        val centreX = screenX + 17f
+        val centreY = screenY + 17f
+
+        if (progress < 1f) {
+            val size = progress * 3f * 32f
+            val x = centreX - size / 2f
+            val y = centreY - size / 2f - 14f
+            icon.draw(
+                x, y, x + size, y + size, 0f, 0f, icon.width.f, icon.height.f,
+                (1f - progress) * 0.6f, colour
+            )
+        }
+
+        val x = centreX - 16f
+        val y = centreY - 30f
+        icon.draw(
+            x, y, x + icon.width, y + icon.height, 0f, 0f, icon.width.f, icon.height.f,
+            progress.coerceAtMost(1f), colour
+        )
     }
 
     override fun drawImage(x0: Float, y0: Float, x1: Float, y1: Float, baseFrame: Image, alpha: Float) {
@@ -290,8 +338,11 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
         if (ship != null && ship.isPlayerShip) {
             val crossedMilestone = (oldProgress < 0.5f && newProgress >= 0.5f) ||
                     (oldProgress < 1f && newProgress >= 1f)
-            if (crossedMilestone)
+            if (crossedMilestone) {
                 ship.sys.sounds.getSampleOrWarn("levelup")?.play()
+                levelUpSkill = skill
+                levelUpTimer = 0f
+            }
         }
     }
 
@@ -331,6 +382,12 @@ abstract class LivingCrew(blueprint: CrewBlueprint, anims: Animations, room: Roo
     companion object {
         val REPAIR_SKILL_BONUS = listOf(0, 10, 20)
         val COMBAT_SKILL_BONUS = listOf(0, 10, 20)
+
+        // The icon shown after reaching a new skill level, and its colour for each level.
+        private const val LEVEL_UP_TIME = 2f
+        private val LEVEL_UP_BASE = Colour(243, 255, 238)
+        private val LEVEL_UP_PARTIAL = Colour(100, 255, 100)
+        private val LEVEL_UP_MAX = Colour(255, 255, 50)
 
         /**
          * How long (in seconds) the experience indicator stays visible
