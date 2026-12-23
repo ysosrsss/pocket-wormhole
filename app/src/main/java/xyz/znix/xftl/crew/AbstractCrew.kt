@@ -2038,11 +2038,11 @@ abstract class AbstractCrew(
         const val REPAIR_THUD_CADENCE = 1f
 
         // The per-frame time; a full loop of the healing animation takes
-        // 11 * this many seconds.
-        private const val HEALING_ANIM_FRAME_TIME = 0.15f
+        // one second in vanilla.
+        private const val HEALING_ANIM_FRAME_TIME = 1f / 11
 
-        // Same pace for the stun stars (by-eye; tune if the spin looks off).
-        private const val STUN_ANIM_FRAME_TIME = 0.15f
+        // The stun stars also take a second to go around.
+        private const val STUN_ANIM_FRAME_TIME = 1f / 5
 
         /**
          * The green sparkles vanilla FTL draws above crewmembers being healed
