@@ -261,7 +261,7 @@ abstract class AbstractIndoorsDrone(type: DroneBlueprint) : AbstractDrone(type) 
             // Play the explosion animation whenever a drone is killed.
             ship.playCentredAnimation(explodeAnimation, getPixelPositionCentre())
             // The death sound has already been played if it was shot.
-            if (currentAction != Action.DYING)
+            if (health > 0f)
                 explodeSound.play()
         }
 
