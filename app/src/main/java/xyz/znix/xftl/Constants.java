@@ -140,7 +140,7 @@ public class Constants {
     public static final Colour CREW_BOX_NORMAL = new Colour(100, 100, 100);
     public static final Colour CREW_BOX_HOVER = new Colour(235, 235, 235);
     public static final Colour CREW_BOX_SELECT = new Colour(120, 255, 120);
-    public static final Colour CREW_BOX_LOW_HEALTH = new Colour(255, 120, 120);
+    public static final Colour CREW_BOX_LOW_HEALTH = new Colour(255, 100, 100);
     public static final Colour CREW_BOX_STUNNED = new Colour(255, 255, 100);
     public static final Colour CREW_BOX_MIND_CONTROLLED = new Colour(255, 0, 255);
     public static final Colour CREW_BOX_CLONING = SYSTEM_IONISED;

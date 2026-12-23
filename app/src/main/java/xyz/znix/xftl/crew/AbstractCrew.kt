@@ -2059,7 +2059,7 @@ abstract class AbstractCrew(
          * The crew-stun stars: img/people/stun_strip5.png is 5 frames of
          * 14x14, drawn centred above the stunned crewmember's head.
          */
-        private val STUN_ANIM = AnimationSpec(
+        val STUN_ANIM = AnimationSpec(
             Animations.SpriteSheetSpec("img/people/stun_strip5.png", 14, 14, 70, 14),
             "stun", 0, 0, 5, STUN_ANIM_FRAME_TIME
         )
