@@ -62,6 +62,9 @@ class ResourceSet() : Map<Resource, Int> {
     val lostCrew = ArrayList<RemoveCrewEval>()
     val intruders = ArrayList<LivingCrewInfo>()
     val damage = ArrayList<EventHullDamage>()
+
+    /** The names of the blueprints the event takes away. */
+    val removedItems = ArrayList<String>()
     val upgrades = ArrayList<EventSystemUpgrade>()
 
     // Should this really be here? It's convenient for the dialogue stuff.
@@ -69,7 +72,7 @@ class ResourceSet() : Map<Resource, Int> {
 
     val hasAnything: Boolean
         get() = isNotEmpty() || items.isNotEmpty() || crew.isNotEmpty() || lostCrew.isNotEmpty()
-                || intruders.isNotEmpty() || damage.isNotEmpty() || upgrades.isNotEmpty() || modifyPursuit != 0
+                || intruders.isNotEmpty() || removedItems.isNotEmpty() || damage.isNotEmpty() || upgrades.isNotEmpty() || modifyPursuit != 0
 
     constructor(basicResources: Map<Resource, Int>) : this() {
         for ((k, v) in basicResources) {
@@ -145,6 +148,7 @@ class ResourceSet() : Map<Resource, Int> {
         this.lostCrew += other.lostCrew
         this.intruders += other.intruders
         this.damage += other.damage
+        this.removedItems += other.removedItems
         this.modifyPursuit += other.modifyPursuit
     }
 
@@ -158,6 +162,7 @@ class ResourceSet() : Map<Resource, Int> {
         lostCrew.clear()
         intruders.clear()
         damage.clear()
+        removedItems.clear()
         upgrades.clear()
         modifyPursuit = 0
     }
@@ -199,6 +204,12 @@ class ResourceSet() : Map<Resource, Int> {
             crewElem.setAttribute("index", index.toString())
 
             elem.addContent(crewElem)
+        }
+
+        for (name in removedItems) {
+            val itemElem = Element("removeItem")
+            itemElem.setAttribute("name", name)
+            elem.addContent(itemElem)
         }
 
         for (hullDamage in damage) {
@@ -259,6 +270,10 @@ class ResourceSet() : Map<Resource, Int> {
             refs.asyncResolve(LivingCrew::class.java, objectId) {
                 lostCrew += RemoveCrewEval(it!!, info)
             }
+        }
+
+        for (itemElem in elem.getChildren("removeItem")) {
+            removedItems += itemElem.getAttributeValue("name")
         }
 
         for (damageElem in elem.getChildren("hullDamage")) {

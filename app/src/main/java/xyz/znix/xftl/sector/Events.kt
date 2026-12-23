@@ -385,6 +385,9 @@ class Event(
         // when the damage is actually applied.
         resourcesGained.damage += hullDamage
 
+        // What's taken away is shown, too
+        resourcesGained.removedItems += removedStuff
+
         // System upgrades aren't randomised, so we can just copy them over as-is.
         resourcesGained.upgrades += systemUpgrades
 
