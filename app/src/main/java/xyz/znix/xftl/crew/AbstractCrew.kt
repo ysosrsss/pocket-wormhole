@@ -157,7 +157,8 @@ abstract class AbstractCrew(
         }
 
     open val showHealthBar: Boolean
-        get() = health < maxHealth || game.shipUI.isCrewHighlighted(this)
+        get() = healthBarTimer > 0f || health < maxHealth * HEALTH_BAR_ALWAYS_SHOWN ||
+                game.shipUI.isCrewHighlighted(this)
 
     // Used for drawing the coloured outline around the crew.
     // Intruders on the player ship and crew on the enemy ship are hostile.
@@ -182,8 +183,19 @@ abstract class AbstractCrew(
         positionChanged()
     }
 
+    /** How much longer the health bar's shown after the health last changed. */
+    private var healthBarTimer = 0f
+
+    /** Used to flash the health box of badly hurt crew. */
+    private var healthFlashTimer = 0f
+
     @Suppress("LeakingThis")
     var health: Float = maxHealth
+        set(value) {
+            if (value != field && value != maxHealth)
+                healthBarTimer = HEALTH_BAR_TIME
+            field = value
+        }
     open val maxHealth: Float get() = 100f
 
     open val canManSystem: Boolean get() = true
@@ -448,6 +460,8 @@ abstract class AbstractCrew(
         isBeingHealed = healingRequestedThisFrame
         healingRequestedThisFrame = false
         healingAnimation?.update(dt)
+        healthBarTimer = max(0f, healthBarTimer - dt)
+        healthFlashTimer = (healthFlashTimer + dt) % 1f
         if (isStunned)
             stunAnimation?.update(dt)
 
@@ -1039,7 +1053,8 @@ abstract class AbstractCrew(
 
         // Draw the health bar
         if (showHealthBar) {
-            val healthBox = game.getImg("img/people/health_box.png")
+            val flashing = health <= LOW_HEALTH_WARNING_HP && healthFlashTimer < 0.5f
+            val healthBox = game.getImg(if (flashing) "img/people/health_box_red.png" else "img/people/health_box.png")
             healthBox.draw(screenX - 1f, screenY.f)
 
             val friendly = (mode == SlotType.CREW) == room.ship.isPlayerShip
@@ -1851,6 +1866,7 @@ abstract class AbstractCrew(
         positionChanged()
 
         health = SaveUtil.getAttrFloat(elem, "health")
+        healthBarTimer = 0f
         currentAction = Action.valueOf(SaveUtil.getAttr(elem, "action"))
         stunTimer = elem.getAttributeValue("stun")?.toFloatOrNull() ?: 0f
         lockdownCooldown = elem.getAttributeValue("lockdownCooldown")?.toFloatOrNull() ?: 0f
@@ -2011,6 +2027,11 @@ abstract class AbstractCrew(
             Animations.SpriteSheetSpec("img/people/stun_strip5.png", 14, 14, 70, 14),
             "stun", 0, 0, 5, STUN_ANIM_FRAME_TIME
         )
+
+        // The health bar's shown for this long after being hurt or healed,
+        // and always below this part of the maximum health.
+        private const val HEALTH_BAR_TIME = 2f
+        private const val HEALTH_BAR_ALWAYS_SHOWN = 0.55f
 
         // Crystal Lockdown timings, from the wiki's Crystal Lockdown page.
         const val LOCKDOWN_DURATION: Float = 12f
