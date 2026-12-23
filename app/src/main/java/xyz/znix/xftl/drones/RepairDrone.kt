@@ -41,10 +41,6 @@ class RepairDrone(type: DroneBlueprint) : AbstractIndoorsDrone(type) {
         }
     }
 
-    override fun drawPawn() {
-        // TODO the green glow over the drone when it's powered on - that comes from the layer1 image
-    }
-
     override fun makePawn(room: Room): Pawn = RepairPawn(room)
 
     private inner class RepairPawn(room: Room) : AbstractIndoorsDrone.Pawn(room) {
