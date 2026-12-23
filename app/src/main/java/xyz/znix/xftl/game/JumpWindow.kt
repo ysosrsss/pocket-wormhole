@@ -68,6 +68,7 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     private val bossJumpsNumberFont = game.getFont("num_font")
 
     private val beaconShadow = game.getImg("img/map/map_icon_diamond_shadow.png")
+    private val beaconTriangleShadow = game.getImg("img/map/map_icon_triangle_shadow.png")
     private val beaconEnvironmentHazard = game.getImg("img/map/map_icon_hazard.png")
 
     // Vanilla has two sets of nebula cloud art, and picks between them
@@ -352,8 +353,6 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                 )
             }
 
-            beaconShadow.draw(pos)
-
             val beaconImg = when (beacon.state) {
                 Beacon.State.UNVISITED -> when {
                     showAdvInfo && beacon.event.loadShipName != null -> beaconShipPresent
@@ -364,6 +363,8 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
                 Beacon.State.VISITED_DANGER -> beaconDanger
                 Beacon.State.OVERTAKEN -> beaconOvertaken
             }
+            val isTriangle = beaconImg == beaconDanger || beaconImg == beaconShipPresent
+            (if (isTriangle) beaconTriangleShadow else beaconShadow).draw(pos)
             beaconImg.draw(pos)
 
             if (beacon.event.isDistressBeacon && !beacon.visited && showBasicInfo && !willBeOvertaken)
