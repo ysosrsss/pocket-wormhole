@@ -20,6 +20,9 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
 
     private val clouds = ArrayList<Cloud>()
 
+    // Don't play the lightning sounds while setting up the clouds
+    private var isWarmingUp = true
+
     private val normalImage = game.getImg("img/stars/nebula_large_c.png")
     private val stormImage = game.getImg("img/stars/nebula_large_b.png")
     private val stormFlashImage = game.getImg("img/stars/nebula_large_a.png")
@@ -44,6 +47,7 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
         for (i in 0 until 50) {
             update(0.5f)
         }
+        isWarmingUp = false
     }
 
     override fun renderBackground(gc: GameContainer, g: Graphics) {
@@ -80,7 +84,9 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
         var offset = 0
         for (idx in clouds.indices) {
             val cloud = clouds[idx + offset]
-            cloud.update(dt)
+            val struck = cloud.update(dt)
+            if (struck && ionStorm && !isWarmingUp)
+                game.sounds.getSampleOrWarn("lightning${(1..4).random(VisualRandom)}")?.play()
 
             // Does this cloud need to be replaced?
             if (!cloud.isFadingIn && !cloud.isReplaced && cloud.alpha < cloud.replaceThreshold) {
@@ -113,13 +119,14 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
         var isFadingIn: Boolean = true
         var isReplaced: Boolean = false
 
-        var nextLightning = 0f
+        var nextLightning = (6.25f..18.75f).random(VisualRandom)
         var lightingTimer = 0f
         var lightningRotation = 0f
 
         val replaceThreshold = (0.60f..0.90f).random(VisualRandom)
 
-        fun update(dt: Float) {
+        /** Returns true if lightning has just struck here. */
+        fun update(dt: Float): Boolean {
             scale += 0.048f * dt
 
             if (isFadingIn) {
@@ -136,7 +143,8 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
             // Always run the lightning code, and just don't render it if
             // we're not in a plasma storm.
             nextLightning -= dt
-            if (nextLightning <= 0) {
+            val struck = nextLightning <= 0
+            if (struck) {
                 lightingTimer = 0.25f
                 nextLightning = (6.25f..18.75f).random(VisualRandom)
                 lightningRotation = (0..3).random() * (PIf / 2f)
@@ -144,6 +152,8 @@ class NebulaEnvironment(game: InGameState, beacon: Beacon, val ionStorm: Boolean
             lightingTimer = (lightingTimer - dt).coerceAtLeast(0f)
 
             alpha = alpha.coerceIn(0f..1f)
+
+            return struck
         }
     }
 

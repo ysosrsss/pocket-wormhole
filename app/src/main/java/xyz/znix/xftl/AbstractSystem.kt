@@ -325,6 +325,7 @@ abstract class AbstractSystem(val blueprint: SystemBlueprint) {
         // Play the explosion animation
         val animation = ship.sys.animations["explosion1"]
         ship.playCentredAnimation(animation, room!!.pixelCentre)
+        ship.sys.sounds.getSampleOrWarn("sysExplosion")?.play()
 
         return true
     }

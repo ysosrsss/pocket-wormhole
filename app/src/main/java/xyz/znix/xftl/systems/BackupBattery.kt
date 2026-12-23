@@ -41,6 +41,7 @@ class BackupBattery(blueprint: SystemBlueprint) : SubSystem(blueprint) {
 
             if (newTime <= 0f) {
                 timeRemaining = null
+                ship.sys.sounds.getSampleOrWarn("batteryStop")?.play()
                 enterCooldown()
             }
         }
@@ -69,6 +70,7 @@ class BackupBattery(blueprint: SystemBlueprint) : SubSystem(blueprint) {
             return
 
         timeRemaining = DURATION
+        ship.sys.sounds.getSampleOrWarn("batteryStart")?.play()
     }
 
     override fun makeExtraButtons(powerPos: IPoint): List<Button> {
