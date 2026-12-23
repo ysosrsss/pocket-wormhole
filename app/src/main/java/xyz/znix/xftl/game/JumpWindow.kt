@@ -134,6 +134,10 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
     private val waitDistressFrame = game.getImg("img/map/side_wait_distress.png")
     private val waitTooltip = FixedStandardTooltip(game, "tooltip_map_wait")
     private val distressTooltip = FixedStandardTooltip(game, "tooltip_map_distress")
+    private val waitTextFrame = game.getImg("img/map/side_text_jump.png")
+    private val waitTextMiddle = game.getImg("img/map/side_text_middle.png")
+    private val waitTextRight = game.getImg("img/map/side_text_right.png")
+    private val waitTextFont = game.getFont("JustinFont8")
     private val fuelDistressFlashLight = game.getImg("img/map/side_distressbeacon_redlight.png")
 
     private val beaconOffset = Point(-beaconYellow.width / 2, -beaconYellow.height / 2)
@@ -866,44 +870,36 @@ class JumpWindow(val game: InGameState, showSectorMap: () -> Unit, val jump: (Be
 
     /**
      * The last stand's WAIT button and vanilla's final_sector_wait text ("Wait
-     * in your current location."), in the out-of-fuel panel's frame without
-     * the distress beacon toggle. Like [drawNoFuelUI], this both draws and
-     * creates the button.
+     * in your current location.") beside it. Like [drawNoFuelUI], this both
+     * draws and creates the button.
      */
     private fun drawLastStandWaitUI(buttons: MutableList<Button>?) {
-        val rightX = position.x + size.x
-        val frameY = position.y + size.y - 57
+        // The same positions as vanilla, whose window's right edge is at x=752
+        val textRight = position.x + size.x - 12
+        val frameY = position.y + size.y - 64
 
         val labelText = game.translator["final_sector_wait"]
-        val labelAreaWidth = 7 + distressBeaconFont.getWidth(labelText) + 8
-        val labelAreaX = rightX - 12 - labelAreaWidth
+        val labelWidth = waitTextFont.getWidth(labelText)
+        val labelX = textRight - labelWidth
 
         val waitText = game.translator["button_wait"]
         val waitButtonWidth = font.getWidth(waitText) + 4 * 2
-        val waitButtonX = labelAreaX - 5 - 4 - waitButtonWidth
-
-        val leftX = waitButtonX - 4 - 5
+        val leftX = labelX - waitButtonWidth - 33
 
         if (buttons == null) {
-            val imgY = frameY - 10
-            val imgH = waitDistressFrame.height
-            waitDistressFrame.drawSection(leftX - 10, imgY, 22, imgH)
-            waitDistressFrame.drawSection(waitButtonX + 3, imgY, 1, imgH, 22, 0, waitButtonWidth - 6)
-            waitDistressFrame.drawSection(labelAreaX - 12, imgY, 22, imgH, 27)
-            waitDistressFrame.drawSection(labelAreaX + 10, imgY, 1, imgH, 49, 0, rightX - 15 - (labelAreaX + 10))
-            waitDistressFrame.drawSection(rightX - 15, imgY, 15, imgH, 62)
+            // The part around the button, stretched in the middle, then the text's box
+            val frameH = waitTextFrame.height
+            waitTextFrame.drawSection(leftX, frameY, 27, frameH)
+            waitTextFrame.drawSection(leftX + 27, frameY, 1, frameH, 27, 0, waitButtonWidth - 16)
+            waitTextFrame.drawSection(labelX - 22, frameY, 22, frameH, 28)
+            waitTextMiddle.drawSection(labelX, frameY, 1, frameH, 0, 0, labelWidth)
+            waitTextRight.draw(textRight, frameY - 3)
 
-            distressBeaconFont.drawStringCentredVertical(
-                labelAreaX, frameY + 33,
-                labelAreaWidth,
-                18,
-                labelText,
-                Constants.SECTOR_CUTOUT_TEXT
-            )
+            waitTextFont.drawString(labelX.f, frameY + 38f, labelText, Colour.white)
         } else {
             buttons += Buttons.BasicButton(
                 game,
-                ConstPoint(waitButtonX, frameY + 9), ConstPoint(waitButtonWidth, 36),
+                ConstPoint(leftX + 19, frameY + 16), ConstPoint(waitButtonWidth, 36),
                 waitText, 4, font, 27
             ) {
                 startWaiting(::waitLastStand)
