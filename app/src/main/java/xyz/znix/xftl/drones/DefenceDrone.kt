@@ -48,10 +48,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
     // at the same one twice.
     private var lastShotAtTarget: AbstractProjectile? = null
 
-    // This stores the drone we're currently pointing at, and
-    // we'll only randomly select another one after we shoot.
-    private var currentDroneTarget: AbstractExternalDrone? = null
-
     override fun onInit() {
         offImage = game.getImg("img/ship/drones/${type.droneImage}_base.png")
         onImage = game.getImg("img/ship/drones/${type.droneImage}_charged.png")
@@ -156,25 +152,10 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
     }
 
     private fun pickBestDroneTarget(): InterceptResult? {
-        // Switch drones if the one we were pointing at is gone
-        // or has powered off.
-        if (currentDroneTarget != null) {
-            val current = currentDroneTarget!!
-            if (!ownerShip.externalDrones.contains(current))
-                currentDroneTarget = null
-            if (!isDroneSuitableTarget(current))
-                currentDroneTarget = null
-        }
+        // With several drones around, the one launched last is shot at.
+        val target = ownerShip.externalDrones.lastOrNull(this::isDroneSuitableTarget) ?: return null
 
-        if (currentDroneTarget == null) {
-            // TODO priorities
-            val candidates = ownerShip.externalDrones.filter(this::isDroneSuitableTarget)
-            if (candidates.isEmpty())
-                return null
-            currentDroneTarget = candidates.random()
-        }
-
-        val fc = currentDroneTarget!!.flightController
+        val fc = target.flightController
 
         // Don't shoot at combat drones while they're pausing, since
         // they don't have nice linear movement.
@@ -346,9 +327,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
         if (point.y !in -150..450)
             return
 
-        // If we were previously targeting a drone, pick another one.
-        currentDroneTarget = null
-
         val shot = InterceptorLaser(ownerShip, weapon)
         targetShip.projectiles += shot
 
@@ -368,7 +346,6 @@ class DefenceDrone(type: DroneBlueprint) : AbstractExternalDrone(type, false) {
 
         // TODO serialise (these aren't *that* important, but we should still do them):
         // lastShotAtTarget
-        // currentDroneTarget
     }
 
     override fun loadFromXML(elem: Element, refs: RefLoader, containingShip: Ship) {
